@@ -7,6 +7,18 @@
   resolved "https://registry.npmmirror.com/@alloc/quick-lru/-/quick-lru-5.2.0.tgz#7bf68b20c0a350f936915fcae06f58e32007ce30"
   integrity sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==
 
+"@animateicons/vanilla@^0.2.1":
+  version "0.2.1"
+  resolved "https://registry.yarnpkg.com/@animateicons/vanilla/-/vanilla-0.2.1.tgz#bd5178a8cdce6bf7bf0945cf97e333d0ab32874f"
+  integrity sha512-JDU9NYHXHYIntR6Dh5FusKlH53+yN7ondJhw2UovPtEzKhpENIGrRw8ixq9RFCxTaUh3H8dSBvWeh+JCLo8/3Q==
+
+"@animateicons/vue@^0.2.1":
+  version "0.2.1"
+  resolved "https://registry.yarnpkg.com/@animateicons/vue/-/vue-0.2.1.tgz#5d426edfe2108af8840dbab20b5b3f1d3c7a1024"
+  integrity sha512-jMtDhphow/ApoOn7+VVnJF2q8+UaCtXTPgUsti35iTNJR/Wo7qkhZhR1Q92kyJm+uzXtsW9ultYdUVgf+TWJUw==
+  dependencies:
+    "@animateicons/vanilla" "^0.2.1"
+
 "@babel/code-frame@7.12.11":
   version "7.12.11"
   resolved "https://registry.npmmirror.com/@babel/code-frame/-/code-frame-7.12.11.tgz#f4ad435aa263db935b8f10f2c552d23fb716a63f"

@@ -6,8 +6,10 @@
       type="button"
       aria-label="关闭实况设置"
       @click="emit('close')"
+      @mouseenter="closeIconRef?.startAnimation()"
+      @mouseleave="closeIconRef?.stopAnimation()"
     >
-      <XMarkIcon class="size-4 close-svg" />
+      <XIcon ref="closeIconRef" :size="14" />
     </button>
     <div class="live-panel-card">
       <div class="live-panel-header">
@@ -17,78 +19,32 @@
         </div>
         <button
           class="live-replay-btn"
-          :class="{ 'is-spinning': isReplaySpinning }"
           type="button"
           @click="handleReplay"
+          @mouseenter="replayIconRef?.startAnimation()"
+          @mouseleave="replayIconRef?.stopAnimation()"
         >
-          <svg
-            class="replay-svg"
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path
-              d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"
-              stroke="currentColor"
-              stroke-width="2.1"
-              stroke-linecap="round"
-            />
-            <path
-              d="M4.5 7.2V12H9.3"
-              stroke="currentColor"
-              stroke-width="2.1"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <RotateCcwIcon ref="replayIconRef" :size="13" />
           <span>重播</span>
         </button>
       </div>
 
       <div class="live-panel-body">
-        <div class="live-setting-row" @click="toggleSound">
+        <div
+          class="live-setting-row"
+          @click="toggleSound"
+          @mouseenter="triggerSoundAnimation"
+          @mouseleave="stopSoundAnimation"
+        >
           <div class="live-setting-label">
-            <svg
-              class="setting-svg sound-svg"
-              :class="{ 'is-on': soundEnabled }"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M11 5.5 6.5 9H3.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h3L11 18.5V5.5Z"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linejoin="round"
+            <span class="setting-icon" :class="{ 'is-on': soundEnabled }">
+              <Volume2Icon
+                v-if="soundEnabled"
+                ref="soundOnIconRef"
+                :size="16"
               />
-              <path
-                class="sound-wave wave-inner"
-                d="M15 9.2a4 4 0 0 1 0 5.6"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              />
-              <path
-                class="sound-wave wave-outer"
-                d="M17.8 6.8a7.5 7.5 0 0 1 0 10.4"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              />
-              <path
-                class="sound-slash"
-                d="M4 4l16 16"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-              />
-            </svg>
+              <VolumeXIcon v-else ref="soundOffIconRef" :size="16" />
+            </span>
             <span>声音</span>
           </div>
           <button
@@ -106,34 +62,16 @@
 
         <div class="live-panel-divider" />
 
-        <div class="live-setting-row" @click="toggleAutoplay">
+        <div
+          class="live-setting-row"
+          @click="toggleAutoplay"
+          @mouseenter="autoplayIconRef?.startAnimation()"
+          @mouseleave="autoplayIconRef?.stopAnimation()"
+        >
           <div class="live-setting-label">
-            <svg
-              class="setting-svg autoplay-svg"
-              :class="{ 'is-on': autoplay }"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <circle
-                class="autoplay-ring"
-                cx="12"
-                cy="12"
-                r="8.5"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-dasharray="42 14"
-                stroke-linecap="round"
-              />
-              <path
-                class="autoplay-play"
-                d="M10.2 8.9 15.6 12l-5.4 3.1V8.9Z"
-                fill="currentColor"
-              />
-            </svg>
+            <span class="setting-icon" :class="{ 'is-on': autoplay }">
+              <CirclePlayIcon ref="autoplayIconRef" :size="16" />
+            </span>
             <span>自动播放</span>
           </div>
           <button
@@ -154,8 +92,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
-import { XMarkIcon } from '@heroicons/vue/24/outline';
+import { computed, nextTick, ref } from 'vue';
+import type { IconControls } from '@animateicons/vue';
+import {
+  CirclePlayIcon,
+  RotateCcwIcon,
+  Volume2Icon,
+  VolumeXIcon,
+  XIcon,
+} from '@animateicons/vue/lucide';
 
 const props = defineProps<{
   muted: boolean;
@@ -171,38 +116,42 @@ const emit = defineEmits<{
   (e: 'update:autoplay', value: boolean): void;
 }>();
 
-const soundEnabled = computed(() => !props.muted);
-const isReplaySpinning = ref(false);
-let spinTimer: ReturnType<typeof setTimeout> | null = null;
+const closeIconRef = ref<IconControls | null>(null);
+const replayIconRef = ref<IconControls | null>(null);
+const soundOnIconRef = ref<IconControls | null>(null);
+const soundOffIconRef = ref<IconControls | null>(null);
+const autoplayIconRef = ref<IconControls | null>(null);
 
-const toggleSound = () => {
+const soundEnabled = computed(() => !props.muted);
+
+const triggerSoundAnimation = () => {
+  if (soundEnabled.value) {
+    soundOnIconRef.value?.startAnimation();
+  } else {
+    soundOffIconRef.value?.startAnimation();
+  }
+};
+
+const stopSoundAnimation = () => {
+  soundOnIconRef.value?.stopAnimation();
+  soundOffIconRef.value?.stopAnimation();
+};
+
+const toggleSound = async () => {
   emit('update:muted', !props.muted);
+  await nextTick();
+  triggerSoundAnimation();
 };
 
 const toggleAutoplay = () => {
   emit('update:autoplay', !props.autoplay);
+  autoplayIconRef.value?.startAnimation();
 };
 
 const handleReplay = () => {
   emit('replay');
-  isReplaySpinning.value = false;
-  if (spinTimer) {
-    clearTimeout(spinTimer);
-  }
-  window.requestAnimationFrame(() => {
-    isReplaySpinning.value = true;
-    spinTimer = setTimeout(() => {
-      isReplaySpinning.value = false;
-      spinTimer = null;
-    }, 420);
-  });
+  replayIconRef.value?.startAnimation();
 };
-
-onBeforeUnmount(() => {
-  if (spinTimer) {
-    clearTimeout(spinTimer);
-  }
-});
 </script>
 
 <style lang="less" scoped>
@@ -251,7 +200,10 @@ onBeforeUnmount(() => {
 
   &.playing {
     background: @ui-color-secondary;
-    animation: live-dot-pulse 1.2s ease-in-out infinite;
+    animation-name: live-dot-pulse;
+    animation-duration: 1.2s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
   }
 }
 
@@ -275,17 +227,6 @@ onBeforeUnmount(() => {
   &:active {
     transform: scale(0.95);
   }
-}
-
-.replay-svg {
-  display: block;
-  transition: transform 220ms var(--ease-out);
-}
-
-.live-replay-btn.is-spinning .replay-svg {
-  animation-name: replay-spin;
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .live-panel-body {
@@ -319,74 +260,16 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
-.setting-svg {
+.setting-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: @ui-color-divider;
   flex-shrink: 0;
-  transition:
-    color 180ms ease,
-    transform 200ms var(--ease-out);
+  transition: color 180ms ease;
 
   &.is-on {
     color: @ui-color-primary;
-  }
-}
-
-.sound-svg {
-  .sound-wave {
-    stroke-dasharray: 16;
-    stroke-dashoffset: 16;
-    opacity: 0;
-    transition:
-      stroke-dashoffset 200ms var(--ease-out),
-      opacity 160ms ease;
-  }
-
-  .wave-outer {
-    transition-delay: 40ms;
-  }
-
-  .sound-slash {
-    stroke-dasharray: 24;
-    stroke-dashoffset: 0;
-    opacity: 1;
-    transition:
-      stroke-dashoffset 180ms var(--ease-out),
-      opacity 140ms ease;
-  }
-
-  &.is-on {
-    .sound-wave {
-      stroke-dashoffset: 0;
-      opacity: 1;
-    }
-
-    .sound-slash {
-      stroke-dashoffset: 24;
-      opacity: 0;
-    }
-  }
-}
-
-.autoplay-svg {
-  .autoplay-ring {
-    transform-origin: 12px 12px;
-    transform: rotate(0deg);
-    transition: transform 280ms var(--ease-out);
-  }
-
-  .autoplay-play {
-    transform-origin: 12px 12px;
-    transition: transform 200ms var(--ease-out);
-  }
-
-  &.is-on {
-    .autoplay-ring {
-      transform: rotate(180deg);
-    }
-
-    .autoplay-play {
-      transform: scale(1.06);
-    }
   }
 }
 
@@ -459,10 +342,6 @@ onBeforeUnmount(() => {
   &:active {
     transform: scale(0.92);
   }
-
-  .close-svg {
-    transition: transform 200ms var(--ease-out);
-  }
 }
 
 .live-panel-shell.mobile {
@@ -489,10 +368,6 @@ onBeforeUnmount(() => {
 @media (hover: hover) and (pointer: fine) {
   .live-replay-btn:hover {
     background: rgba(47, 69, 48, 0.14);
-
-    .replay-svg {
-      transform: rotate(-45deg);
-    }
   }
 
   .live-setting-row:hover {
@@ -501,10 +376,6 @@ onBeforeUnmount(() => {
 
   .mobile-live-close:hover {
     background: rgba(17, 24, 39, 0.14);
-
-    .close-svg {
-      transform: rotate(90deg);
-    }
   }
 }
 
@@ -520,25 +391,9 @@ onBeforeUnmount(() => {
   }
 }
 
-@keyframes replay-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .live-status-dot.playing,
-  .live-replay-btn.is-spinning .replay-svg {
+  .live-status-dot.playing {
     animation: none;
-  }
-
-  .autoplay-svg.is-on .autoplay-ring,
-  .live-replay-btn:hover .replay-svg,
-  .mobile-live-close:hover .close-svg {
-    transform: none;
   }
 }
 </style>

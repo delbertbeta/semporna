@@ -6,8 +6,10 @@
       type="button"
       aria-label="关闭 EXIF 信息"
       @click="emit('close')"
+      @mouseenter="closeIconRef?.startAnimation()"
+      @mouseleave="closeIconRef?.stopAnimation()"
     >
-      <XMarkIcon class="size-4 close-svg" />
+      <XIcon ref="closeIconRef" :size="14" />
     </button>
     <div class="exif-panel-card">
       <div class="exif-panel-time">
@@ -18,7 +20,7 @@
         }}
       </div>
       <div class="exif-panel-device">
-        <ViewfinderCircleIcon class="size-4 mt-0.5" />
+        <CameraIcon :size="16" class="mt-0.5 shrink-0" />
         <div class="exif-panel-device-text">
           <div>{{ photo?.image.exif.model || '未知相机' }}</div>
           <div>{{ photo?.image.exif.lens || '未知镜头' }}</div>
@@ -47,8 +49,12 @@
 </template>
 
 <script setup lang="ts">
-import { XMarkIcon, ViewfinderCircleIcon } from '@heroicons/vue/24/outline';
+import { ref } from 'vue';
+import type { IconControls } from '@animateicons/vue';
+import { CameraIcon, XIcon } from '@animateicons/vue/lucide';
 import { AlbumRes } from '@/typings';
+
+const closeIconRef = ref<IconControls | null>(null);
 
 defineProps<{
   photo?: AlbumRes['photos'][0] | null;
@@ -160,25 +166,11 @@ const emit = defineEmits<{
   &:active {
     transform: scale(0.92);
   }
-
-  .close-svg {
-    transition: transform 200ms var(--ease-out);
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mobile-exif-close:hover {
     background: rgba(17, 24, 39, 0.14);
-
-    .close-svg {
-      transform: rotate(90deg);
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mobile-exif-close:hover .close-svg {
-    transform: none;
   }
 }
 

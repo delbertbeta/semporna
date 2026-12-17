@@ -13,6 +13,10 @@ export interface ImageModel {
     mime: 'video/mp4' | 'video/quicktime';
     presentationTimestampUs?: number;
   };
+  hdr?: {
+    format: string;
+    headroom?: number;
+  } | null;
   exif: {
     manufacturer?: string;
     model?: string;

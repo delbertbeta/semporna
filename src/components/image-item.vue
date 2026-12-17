@@ -9,10 +9,10 @@
   >
     <img
       ref="imgRef"
-      class="image"
+      class="image sdr-limit"
       :class="{ 'is-hero-hidden': isHeroHidden }"
       :data-album-card-id="item.id"
-      :src="item.poster.objectPath"
+      :src="posterSrc"
     />
     <Transition>
       <image-item-hover-meta v-if="hover" :item="item" />
@@ -28,8 +28,11 @@ import { useAppStore } from '@/store';
 import { AlbumMeta } from '@/typings';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 import { shouldEnableImageItemHover } from '@/utils/image-item-hover';
+import { getSdrPosterUrl } from '@/utils/hdr';
 
 const props = defineProps<{ item: AlbumMeta }>();
+
+const posterSrc = computed(() => getSdrPosterUrl(props.item.poster));
 
 const store = useAppStore();
 const { openAlbumModal } = store;

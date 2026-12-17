@@ -9,7 +9,7 @@
           aria-label="重播实况照片"
           @click="emit('livePhotoReplay')"
         >
-          <live-photo-icon :size="20" :playing="livePhotoPlaying" />
+          <live-photo-icon :size="19" :playing="livePhotoPlaying" />
         </button>
         <div class="live-photo-menu">
           <album-live-photo-panel
@@ -29,49 +29,10 @@
       type="button"
       aria-label="全屏查看"
       @click="emit('fullScreenClick')"
+      @mouseenter="expandIconRef?.startAnimation()"
+      @mouseleave="expandIconRef?.stopAnimation()"
     >
-      <svg
-        class="fullscreen-svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <path
-          class="corner corner-tl"
-          d="M9 4.5H4.5V9M4.5 4.5L9.75 9.75"
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <path
-          class="corner corner-tr"
-          d="M15 4.5H19.5V9M19.5 4.5L14.25 9.75"
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <path
-          class="corner corner-bl"
-          d="M9 19.5H4.5V15M4.5 19.5L9.75 14.25"
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <path
-          class="corner corner-br"
-          d="M15 19.5H19.5V15M19.5 19.5L14.25 14.25"
-          stroke="currentColor"
-          stroke-width="1.65"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
+      <ExpandIcon ref="expandIconRef" :size="18" />
     </button>
 
     <Popover class="relative" v-slot="{ open }">
@@ -80,8 +41,10 @@
           class="button exif-btn"
           :class="{ active: open }"
           aria-label="照片 EXIF 信息"
+          @mouseenter="infoIconRef?.startAnimation()"
+          @mouseleave="infoIconRef?.stopAnimation()"
         >
-          <InformationCircleIcon class="size-5 exif-svg" />
+          <InfoIcon ref="infoIconRef" :size="18" />
         </div>
       </PopoverButton>
       <transition name="toolbar-popover">
@@ -94,9 +57,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue';
-import { InformationCircleIcon } from '@heroicons/vue/24/outline';
+import type { IconControls } from '@animateicons/vue';
+import { ExpandIcon, InfoIcon } from '@animateicons/vue/lucide';
 import { AlbumRes } from '@/typings';
 import AlbumExifPanel from './album-exif-panel.vue';
 import AlbumLivePhotoPanel from './album-live-photo-panel.vue';
@@ -121,6 +85,9 @@ const emit = defineEmits<{
   (e: 'update:livePhotoMuted', value: boolean): void;
   (e: 'update:livePhotoAutoplay', value: boolean): void;
 }>();
+
+const expandIconRef = ref<IconControls | null>(null);
+const infoIconRef = ref<IconControls | null>(null);
 
 const isLivePhoto = computed(() => hasLivePhoto(props.photo));
 </script>
@@ -173,23 +140,6 @@ const isLivePhoto = computed(() => hasLivePhoto(props.photo));
 .live-photo-btn.playing {
   background-color: rgba(255, 255, 255, 0.92);
   color: @ui-color-primary;
-}
-
-.fullscreen-svg {
-  display: block;
-  overflow: visible;
-
-  .corner {
-    transition: transform 180ms var(--ease-out);
-  }
-}
-
-.exif-svg {
-  transition: transform 180ms var(--ease-out);
-}
-
-.exif-btn.active .exif-svg {
-  transform: scale(1.06);
 }
 
 .live-photo-control {
@@ -303,27 +253,12 @@ const isLivePhoto = computed(() => hasLivePhoto(props.photo));
     transform: rotate(30deg);
   }
 
+  .live-photo-btn:hover :deep(.live-photo-svg:not(.is-playing) .live-photo-inner) {
+    transform: scale(1.06);
+  }
+
   .live-photo-btn:hover :deep(.live-photo-svg:not(.is-playing) .live-photo-core) {
-    transform: scale(0.86);
-  }
-
-  .fullscreen-btn:hover {
-    .corner-tl {
-      transform: translate(-1.5px, -1.5px);
-    }
-    .corner-tr {
-      transform: translate(1.5px, -1.5px);
-    }
-    .corner-bl {
-      transform: translate(-1.5px, 1.5px);
-    }
-    .corner-br {
-      transform: translate(1.5px, 1.5px);
-    }
-  }
-
-  .exif-btn:hover .exif-svg {
-    transform: scale(1.08);
+    transform: scale(0.88);
   }
 }
 
@@ -337,9 +272,8 @@ const isLivePhoto = computed(() => hasLivePhoto(props.photo));
   }
 
   .live-photo-btn:hover :deep(.live-photo-ring),
-  .live-photo-btn:hover :deep(.live-photo-core),
-  .fullscreen-btn:hover .corner,
-  .exif-btn:hover .exif-svg {
+  .live-photo-btn:hover :deep(.live-photo-inner),
+  .live-photo-btn:hover :deep(.live-photo-core) {
     transform: none;
   }
 }

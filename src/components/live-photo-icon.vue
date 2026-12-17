@@ -9,57 +9,25 @@
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <circle class="live-photo-core" cx="12" cy="12" r="3" fill="currentColor" />
-    <g class="live-photo-ring">
-      <path
-        d="M12 2.75a9.2 9.2 0 0 1 6.54 2.71"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M21.25 12a9.2 9.2 0 0 1-2.71 6.54"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M12 21.25a9.2 9.2 0 0 1-6.54-2.71"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M2.75 12a9.2 9.2 0 0 1 2.71-6.54"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M7.5 4.4a8.7 8.7 0 0 1 2.16-.86"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M19.6 7.5a8.7 8.7 0 0 1 .86 2.16"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M16.5 19.6a8.7 8.7 0 0 1-2.16.86"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-      <path
-        d="M4.4 16.5a8.7 8.7 0 0 1-.86-2.16"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      />
-    </g>
+    <circle
+      class="live-photo-ring"
+      cx="12"
+      cy="12"
+      r="9.25"
+      stroke="currentColor"
+      stroke-width="1.9"
+      stroke-linecap="round"
+      stroke-dasharray="0.01 4.833"
+    />
+    <circle
+      class="live-photo-inner"
+      cx="12"
+      cy="12"
+      r="5.5"
+      stroke="currentColor"
+      stroke-width="1.65"
+    />
+    <circle class="live-photo-core" cx="12" cy="12" r="2.1" fill="currentColor" />
   </svg>
 </template>
 
@@ -86,7 +54,12 @@ withDefaults(
 
 .live-photo-ring {
   transform-origin: 12px 12px;
-  transition: transform 240ms var(--ease-out);
+  transition: transform 260ms var(--ease-out);
+}
+
+.live-photo-inner {
+  transform-origin: 12px 12px;
+  transition: transform 220ms var(--ease-out);
 }
 
 .live-photo-core {
@@ -98,12 +71,18 @@ withDefaults(
 
 .live-photo-svg.is-playing {
   .live-photo-ring {
-    animation: live-ring-spin 2.2s linear infinite;
+    animation-name: live-ring-spin;
+    animation-duration: 2.6s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
   }
 
   .live-photo-core {
     color: @ui-color-secondary;
-    animation: live-core-pulse 1.2s ease-in-out infinite;
+    animation-name: live-core-pulse;
+    animation-duration: 1.2s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
   }
 }
 

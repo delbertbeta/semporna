@@ -7,8 +7,10 @@
       >
         <div
           class="absolute right-10 top-10 rounded-full size-12 close-button flex justify-center items-center"
+          @mouseenter="closeIconRef?.startAnimation()"
+          @mouseleave="closeIconRef?.stopAnimation()"
         >
-          <x-mark-icon class="size-8 text-white close-svg" />
+          <XIcon ref="closeIconRef" :size="24" color="#ffffff" />
         </div>
         <img
           class="absolute transition-all duration-300 object-contain"
@@ -22,7 +24,10 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { XMarkIcon } from '@heroicons/vue/24/outline';
+import type { IconControls } from '@animateicons/vue';
+import { XIcon } from '@animateicons/vue/lucide';
+
+const closeIconRef = ref<IconControls | null>(null);
 
 const props = defineProps<{
   image?: HTMLImageElement;
@@ -125,19 +130,11 @@ watch(
   &:active {
     transform: scale(0.92);
   }
-
-  .close-svg {
-    transition: transform 200ms var(--ease-out);
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .close-button:hover {
     background-color: rgba(255, 255, 255, 0.2);
-
-    .close-svg {
-      transform: rotate(90deg);
-    }
   }
 }
 

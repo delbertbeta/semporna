@@ -11,18 +11,18 @@
         <!-- Front face: exact clicked card / banner photo -->
         <div class="hero-face hero-face-front">
           <div class="hero-front-frame" :style="frontFrameStyle">
-            <img class="hero-front-img" :src="heroFlight.frontSrc" />
+            <img class="hero-front-img sdr-limit" :src="heroFlight.frontSrc" />
           </div>
         </div>
 
         <!-- Back face: 1:1 album interior (desktop postcard / mobile viewer) -->
         <div class="hero-face hero-face-back">
           <div v-if="heroFlight.isMobile" class="hero-back-mobile">
-            <img class="hero-back-photo" :src="heroFlight.backSrc" />
+            <img class="hero-back-photo sdr-limit" :src="heroFlight.backSrc" />
           </div>
           <div v-else class="hero-back-desktop">
             <div class="hero-back-image-pane">
-              <img class="hero-back-photo" :src="heroFlight.backSrc" />
+              <img class="hero-back-photo sdr-limit" :src="heroFlight.backSrc" />
             </div>
             <div class="hero-back-info-pane">
               <div class="hero-back-header">

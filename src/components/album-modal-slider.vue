@@ -58,8 +58,10 @@
       type="button"
       aria-label="上一张"
       @click="slidePrev"
+      @mouseenter="prevIconRef?.startAnimation()"
+      @mouseleave="prevIconRef?.stopAnimation()"
     >
-      <svg-icon name="left" :width="16" :height="16" class="arrow-icon" />
+      <ChevronLeftIcon ref="prevIconRef" :size="18" color="#ffffff" />
     </button>
     <button
       v-if="(album?.photos?.length || 0) > 1"
@@ -67,8 +69,10 @@
       type="button"
       aria-label="下一张"
       @click="slideNext"
+      @mouseenter="nextIconRef?.startAnimation()"
+      @mouseleave="nextIconRef?.stopAnimation()"
     >
-      <svg-icon name="right" :width="16" :height="16" class="arrow-icon" />
+      <ChevronRightIcon ref="nextIconRef" :size="18" color="#ffffff" />
     </button>
   </div>
 </template>
@@ -83,10 +87,14 @@ import LoadingPlaceholder from './loading-placeholder.vue';
 import LivePhotoPreview from './live-photo-preview.vue';
 
 import { ref, watchEffect, computed, watch } from 'vue';
+import type { IconControls } from '@animateicons/vue';
+import { ChevronLeftIcon, ChevronRightIcon } from '@animateicons/vue/lucide';
 import { AlbumRes } from '@/typings';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 
 const { isMobile } = useScrollOffset();
+const prevIconRef = ref<IconControls | null>(null);
+const nextIconRef = ref<IconControls | null>(null);
 
 const emit = defineEmits<{
   (e: 'slideChange', photo: AlbumRes['photos'][0]): void;
@@ -277,10 +285,6 @@ watch(
   &:active {
     transform: translateY(-50%) scale(0.92);
   }
-
-  .arrow-icon {
-    transition: transform 180ms var(--ease-out);
-  }
 }
 
 .right-arrow {
@@ -300,21 +304,6 @@ watch(
   .right-arrow:hover {
     opacity: 1 !important;
     background-color: rgba(0, 0, 0, 0.88);
-  }
-
-  .left-arrow:hover .arrow-icon {
-    transform: translateX(-2px);
-  }
-
-  .right-arrow:hover .arrow-icon {
-    transform: translateX(2px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .left-arrow:hover .arrow-icon,
-  .right-arrow:hover .arrow-icon {
-    transform: none;
   }
 }
 

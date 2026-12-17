@@ -70,16 +70,20 @@
               type="button"
               aria-label="照片 EXIF 信息"
               @click.stop="toggleMobileExif"
+              @mouseenter="mobileInfoIconRef?.startAnimation()"
+              @mouseleave="mobileInfoIconRef?.stopAnimation()"
             >
-              <InformationCircleIcon class="size-4" />
+              <InfoIcon ref="mobileInfoIconRef" :size="16" />
             </button>
             <button
               class="mobile-close-btn"
               type="button"
               aria-label="关闭相册"
               @click="handleCloseModal"
+              @mouseenter="mobileCloseIconRef?.startAnimation()"
+              @mouseleave="mobileCloseIconRef?.stopAnimation()"
             >
-              <XMarkIcon class="size-4 close-svg" />
+              <XIcon ref="mobileCloseIconRef" :size="16" />
             </button>
           </div>
         </div>
@@ -133,6 +137,17 @@
             }"
           />
         </div>
+
+        <transition name="hdr-badge-fade">
+          <span
+            v-if="showHdrBadge"
+            v-show="!isImageLoading"
+            class="hdr-badge mobile-hdr-badge"
+            aria-label="HDR 照片"
+          >
+            HDR
+          </span>
+        </transition>
       </div>
 
       <!-- Peek 栏（沉浸状态时显示，展开后隐藏） -->
@@ -185,6 +200,16 @@
   >
     <div class="album-modal">
       <div class="image-container">
+        <transition name="hdr-badge-fade">
+          <span
+            v-if="showHdrBadge"
+            v-show="!isImageLoading && !isHeroOpening"
+            class="hdr-badge desktop-hdr-badge"
+            aria-label="HDR 照片"
+          >
+            HDR
+          </span>
+        </transition>
         <album-modal-toolbar
           v-show="!isImageLoading && !isHeroOpening"
           :photo="currentPhoto"
@@ -235,7 +260,8 @@ import { AlbumRes } from '@/typings';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 import { useSwipe } from '@vueuse/core';
 import { useRoute } from 'vue-router';
-import { InformationCircleIcon, XMarkIcon } from '@heroicons/vue/24/outline';
+import type { IconControls } from '@animateicons/vue';
+import { InfoIcon, XIcon } from '@animateicons/vue/lucide';
 import MobileModalWrapper from './mobile-modal-wrapper.vue';
 import { useThemeColor } from '@/composables/useThemeColor';
 import {
@@ -244,6 +270,8 @@ import {
 import { ALBUM_MODAL_THEME_COLOR } from '@/utils/browser-theme';
 import { getAlbumSliderKey } from '@/utils/album-slider';
 import { hasLivePhoto } from '@/utils/live-photo';
+import { hasHdrPhoto } from '@/utils/hdr';
+import { useHdrDisplay } from '@/composables/useHdrDisplay';
 
 const store = useAppStore();
 const {
@@ -261,6 +289,7 @@ const {
 const route = useRoute();
 
 const { isMobile } = useScrollOffset();
+const { isHdrDisplay } = useHdrDisplay();
 
 const showAlbumModal = computed(() => route.name === ALBUM_ROUTE_NAME);
 const isHeroTransitionActive = computed(
@@ -303,6 +332,9 @@ const livePhotoAutoplay = ref(true);
 const livePhotoPlaySignal = ref(0);
 const isLivePhotoPlaying = ref(false);
 const isCurrentPhotoLivePhoto = computed(() => hasLivePhoto(currentPhoto.value));
+const showHdrBadge = computed(
+  () => isHdrDisplay.value && hasHdrPhoto(currentPhoto.value)
+);
 
 // 移动端展开状态
 const isExpanded = ref(false);
@@ -314,6 +346,8 @@ const isMobilePhotoZoomed = ref(false);
 // peek 栏 / info panel 的 swipe ref
 const peekRef = ref<HTMLElement | null>(null);
 const infoPanelRef = ref<HTMLElement | null>(null);
+const mobileInfoIconRef = ref<IconControls | null>(null);
+const mobileCloseIconRef = ref<IconControls | null>(null);
 
 useThemeColor(
   ALBUM_MODAL_THEME_COLOR,
@@ -547,6 +581,49 @@ const handleLivePhotoReplay = () => {
   }
 }
 
+.hdr-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.desktop-hdr-badge {
+  left: 24px;
+  top: 24px;
+  z-index: 2;
+}
+
+.mobile-hdr-badge {
+  left: 14px;
+  top: 60px;
+  z-index: 9;
+}
+
+.hdr-badge-fade-enter-active,
+.hdr-badge-fade-leave-active {
+  transition: opacity 180ms var(--ease-out);
+}
+
+.hdr-badge-fade-enter-from,
+.hdr-badge-fade-leave-to {
+  opacity: 0;
+}
+
 @safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
 .album-modal-mobile {
@@ -642,10 +719,6 @@ const handleLivePhotoReplay = () => {
   background: rgba(255, 255, 255, 0.28);
 }
 
-.mobile-close-btn .close-svg {
-  transition: transform 200ms var(--ease-out);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .mobile-live-photo-btn:hover,
   .mobile-info-btn:hover,
@@ -656,10 +729,6 @@ const handleLivePhotoReplay = () => {
   .mobile-live-photo-btn.active:hover,
   .mobile-info-btn.active:hover {
     background: rgba(255, 255, 255, 0.96);
-  }
-
-  .mobile-close-btn:hover .close-svg {
-    transform: rotate(90deg);
   }
 }
 

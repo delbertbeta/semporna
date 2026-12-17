@@ -37,12 +37,12 @@
             </div>
           </div>
           <img
-            class="full-screen-banner-img"
+            class="full-screen-banner-img sdr-limit"
             :class="{
               'is-hero-hidden': hiddenSourceKey === `banner:${album.id}`,
             }"
             :data-album-banner-id="album.id"
-            :src="album.poster.objectPath"
+            :src="getBannerPosterSrc(album)"
             @click="handleBannerClick(album, $event)"
           />
         </div>
@@ -54,11 +54,21 @@
         </div>
       </template>
     </swiper>
-    <div class="left-arrow" @click="slidePrev">
-      <svg-icon name="left" :width="16" :height="16" class="arrow-icon" />
+    <div
+      class="left-arrow"
+      @click="slidePrev"
+      @mouseenter="prevIconRef?.startAnimation()"
+      @mouseleave="prevIconRef?.stopAnimation()"
+    >
+      <ChevronLeftIcon ref="prevIconRef" :size="18" color="#ffffff" />
     </div>
-    <div class="right-arrow" @click="slideNext">
-      <svg-icon name="right" :width="16" :height="16" class="arrow-icon" />
+    <div
+      class="right-arrow"
+      @click="slideNext"
+      @mouseenter="nextIconRef?.startAnimation()"
+      @mouseleave="nextIconRef?.stopAnimation()"
+    >
+      <ChevronRightIcon ref="nextIconRef" :size="18" color="#ffffff" />
     </div>
     <div class="scroll-down">
       <div class="scroll-down-icon" />
@@ -77,9 +87,12 @@ import dayjs from 'dayjs';
 import 'swiper/css';
 
 import { computed, onUnmounted, ref, watch } from 'vue';
+import type { IconControls } from '@animateicons/vue';
+import { ChevronLeftIcon, ChevronRightIcon } from '@animateicons/vue/lucide';
 import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useScrollOffset } from '@/composables/useScrollOffset';
+import { getSdrPosterUrl } from '@/utils/hdr';
 
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
@@ -89,11 +102,16 @@ const { albums } = storeToRefs(albumStore);
 const modules = [Autoplay];
 const swiperRef = ref<SwiperInner>();
 const progressBar = ref<HTMLDivElement>();
+const prevIconRef = ref<IconControls | null>(null);
+const nextIconRef = ref<IconControls | null>(null);
 const isBannerTransitioning = ref(false);
 const isBannerSwiping = ref(false);
 let bannerTransitionTimer: ReturnType<typeof setTimeout> | undefined;
 
 const targetAlbums = computed(() => albums.value.slice(0, 3));
+
+const getBannerPosterSrc = (album: AlbumMeta) =>
+  getSdrPosterUrl(album.poster, { preferHighResWithCssLimit: true });
 
 const formatAlbumLocation = (album: AlbumMeta) => {
   if (album.subArea && album.mainArea) {
@@ -355,10 +373,6 @@ onUnmounted(() => {
   &:active {
     transform: scale(0.92);
   }
-
-  .arrow-icon {
-    transition: transform 180ms var(--ease-out);
-  }
 }
 
 .right-arrow {
@@ -370,14 +384,6 @@ onUnmounted(() => {
   .left-arrow:hover,
   .right-arrow:hover {
     background-color: rgba(0, 0, 0, 0.92);
-  }
-
-  .left-arrow:hover .arrow-icon {
-    transform: translateX(-2px);
-  }
-
-  .right-arrow:hover .arrow-icon {
-    transform: translateX(2px);
   }
 }
 
