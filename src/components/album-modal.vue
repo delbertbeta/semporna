@@ -848,7 +848,6 @@ const handleLivePhotoReplay = () => {
   background: rgba(255, 255, 255, 0.24);
   min-width: 6px;
   transition:
-    flex-grow 240ms var(--ease-out),
     height 160ms var(--ease-out),
     background-color 180ms ease;
 
@@ -857,7 +856,6 @@ const handleLivePhotoReplay = () => {
   }
 
   &.current {
-    flex-grow: 2.6;
     background: rgba(255, 255, 255, 0.94);
   }
 }
