@@ -4,12 +4,16 @@
     v-if="isMobile"
     :visible="showAlbumModal"
     :loading="loading"
+    hero-mode
+    :hero-active="isHeroTransitionActive"
+    :hero-leaving="isHeroLeaving"
   >
     <div
       class="album-modal-mobile"
       :class="{
         'mobile-info-expanded': isExpanded,
         'mobile-photo-zoomed': isMobilePhotoZoomed,
+        'mobile-hero-entering': heroPhase === 'entering',
       }"
       :style="{
         '--mobile-info-panel-height': isExpanded
@@ -27,6 +31,8 @@
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
           :live-photo-play-signal="livePhotoPlaySignal"
+          :hide-image-for-hero="hideActiveImageForHero"
+          :suppress-loading-overlay="isHeroOpening"
           @slideChange="handleSlideChange"
           @image-loading-state="handleImageLoadingState"
           @zoom-state-change="handleMobileZoomStateChange"
@@ -36,14 +42,14 @@
         <!-- 顶部栏 -->
         <div class="mobile-top-bar">
           <span class="mobile-top-location">
-            {{ albumDetail?.mainArea }}
-            <template v-if="albumDetail?.subArea">
-              · {{ albumDetail.subArea }}
+            {{ displayAlbum?.mainArea }}
+            <template v-if="displayAlbum?.subArea">
+              · {{ displayAlbum.subArea }}
             </template>
-            <template v-if="albumDetail?.date">
+            <template v-if="displayAlbum?.date">
               ·
               {{
-                new Date(albumDetail.date).toLocaleDateString('zh-CN', {
+                new Date(displayAlbum.date).toLocaleDateString('zh-CN', {
                   year: 'numeric',
                   month: '2-digit',
                 })
@@ -145,7 +151,7 @@
         <div class="peek-handle" />
         <div class="peek-content">
           <span class="peek-title">
-            {{ currentPhoto?.title || albumDetail?.mainArea }}
+            {{ currentPhoto?.title || displayAlbum?.mainArea }}
           </span>
         </div>
       </div>
@@ -170,18 +176,21 @@
     </div>
   </mobile-modal-wrapper>
 
-  <!-- 桌面端（原有代码不变） -->
+  <!-- 桌面端 -->
   <modal
     v-else
     @close="handleCloseModal"
     :visible="showAlbumModal"
     :loading="loading"
+    hero-mode
+    :hero-active="isHeroTransitionActive"
+    :hero-leaving="isHeroLeaving"
     size="large"
   >
     <div class="album-modal">
       <div class="image-container">
         <album-modal-toolbar
-          v-show="!isImageLoading"
+          v-show="!isImageLoading && !isHeroOpening"
           :photo="currentPhoto"
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
@@ -198,13 +207,15 @@
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
           :live-photo-play-signal="livePhotoPlaySignal"
+          :hide-image-for-hero="hideActiveImageForHero"
+          :suppress-loading-overlay="isHeroOpening"
           @slideChange="handleSlideChange"
           @image-loading-state="handleImageLoadingState"
           @live-photo-playing-change="handleLivePhotoPlayingChange"
         />
       </div>
       <div class="info-container">
-        <album-modal-info :photo="currentPhoto" :album="albumDetail" />
+        <album-modal-info :photo="currentPhoto" :album="displayAlbum" />
       </div>
       <full-screen-viewer @close="handleCloseViewer" :image="fullscreenImage" />
     </div>
@@ -213,6 +224,7 @@
 
 <script setup lang="ts">
 import { useAppStore } from '@/store';
+import { storeToRefs } from 'pinia';
 import Modal from './modal.vue';
 import AlbumModalToolbar from './album-modal-toolbar.vue';
 import AlbumModalInfo from './album-modal-info.vue';
@@ -238,12 +250,24 @@ import { getAlbumSliderKey } from '@/utils/album-slider';
 import { hasLivePhoto } from '@/utils/live-photo';
 
 const store = useAppStore();
-const { closeAlbumModal } = store;
+const { closeAlbumModal, notifyModalImageReady, startReturnFlight } = store;
+const {
+  heroPhase,
+  activeHeroOrigin,
+  isHeroOpening,
+  isHeroLeaving,
+} = storeToRefs(store);
 const route = useRoute();
 
 const { isMobile } = useScrollOffset();
 
 const showAlbumModal = computed(() => route.name === ALBUM_ROUTE_NAME);
+const isHeroTransitionActive = computed(
+  () => Boolean(activeHeroOrigin.value) || isHeroOpening.value || isHeroLeaving.value
+);
+const hideActiveImageForHero = computed(
+  () => heroPhase.value === 'entering' || heroPhase.value === 'leaving'
+);
 const albumRouteId = computed(() =>
   typeof route.params.albumId === 'string' ? route.params.albumId : undefined
 );
@@ -255,6 +279,24 @@ const currentPhoto = ref<AlbumRes['photos'][0] | null>(null);
 const isImageLoading = ref(true);
 const activeAlbumRequestId = ref<string | null>(null);
 const albumSliderKey = computed(() => getAlbumSliderKey(albumDetail.value));
+const displayAlbum = computed<AlbumRes | null>(() => {
+  if (albumDetail.value) {
+    return albumDetail.value;
+  }
+
+  const originMeta = activeHeroOrigin.value?.meta;
+  if (!originMeta || String(originMeta.id) !== albumRouteId.value) {
+    return null;
+  }
+
+  return {
+    id: originMeta.id,
+    mainArea: originMeta.mainArea,
+    subArea: originMeta.subArea,
+    date: originMeta.date,
+    photos: [],
+  };
+});
 const livePhotoMuted = ref(true);
 const livePhotoAutoplay = ref(true);
 const livePhotoPlaySignal = ref(0);
@@ -299,6 +341,9 @@ const { direction: infoSwipeDir } = useSwipe(infoPanelRef, {
 
 const handleImageLoadingState = (loadingState: boolean) => {
   isImageLoading.value = loadingState;
+  if (!loadingState && albumDetail.value) {
+    notifyModalImageReady();
+  }
 };
 
 const handleSlideChange = (photo: AlbumRes['photos'][0]) => {
@@ -376,9 +421,27 @@ const fetchAlbumDetail = async (id: string) => {
   }
 };
 
+const getActivePhotoImgEl = () => {
+  if (!currentPhoto.value?.id || typeof document === 'undefined') {
+    return null;
+  }
+
+  return document.getElementById(
+    `image-id-${currentPhoto.value.id}`
+  ) as HTMLImageElement | null;
+};
+
 watch(
   albumRouteId,
-  (albumId) => {
+  (albumId, prevAlbumId) => {
+    if (prevAlbumId && !albumId && heroPhase.value !== 'leaving') {
+      startReturnFlight(
+        getActivePhotoImgEl(),
+        currentPhoto.value?.image.objectPath,
+        prevAlbumId
+      );
+    }
+
     currentSlideIndexMobile.value = 0;
     isExpanded.value = false;
     showMobileExif.value = false;
@@ -419,12 +482,14 @@ watch(
 );
 
 const handleCloseModal = () => {
+  const activeImg = getActivePhotoImgEl();
+  const fallbackSrc = currentPhoto.value?.image.objectPath;
   isExpanded.value = false;
   showMobileExif.value = false;
   showMobileLivePanel.value = false;
   isLivePhotoPlaying.value = false;
   isMobilePhotoZoomed.value = false;
-  void closeAlbumModal();
+  void closeAlbumModal(activeImg, fallbackSrc);
 };
 
 const fullscreenImage = ref();
@@ -502,6 +567,24 @@ const handleLivePhotoReplay = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+
+.mobile-hero-entering {
+  .mobile-top-bar,
+  .mobile-progress-bar {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: none;
+  }
+
+  .mobile-peek-strip {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: none;
+  }
 }
 
 .mobile-top-actions {
@@ -591,6 +674,9 @@ const handleLivePhotoReplay = () => {
   z-index: 10;
   display: flex;
   gap: 4px;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 240ms var(--ease-out);
 }
 
 .mobile-progress-segment {
@@ -628,6 +714,9 @@ const handleLivePhotoReplay = () => {
   align-items: center;
   padding-top: 8px;
   box-sizing: border-box;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 240ms var(--ease-out);
 }
 
 .peek-handle {

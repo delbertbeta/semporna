@@ -7,7 +7,13 @@
     :data-year="new Date(item.date).getFullYear()"
     :data-month="new Date(item.date).getMonth() + 1"
   >
-    <img class="image" :src="item.poster.objectPath" />
+    <img
+      ref="imgRef"
+      class="image"
+      :class="{ 'is-hero-hidden': isHeroHidden }"
+      :data-album-card-id="item.id"
+      :src="item.poster.objectPath"
+    />
     <Transition>
       <image-item-hover-meta v-if="hover" :item="item" />
     </Transition>
@@ -15,7 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import ImageItemHoverMeta from './image-item-hover-meta.vue';
 import { useAppStore } from '@/store';
 import { AlbumMeta } from '@/typings';
@@ -26,9 +33,14 @@ const props = defineProps<{ item: AlbumMeta }>();
 
 const store = useAppStore();
 const { openAlbumModal } = store;
+const { hiddenSourceKey } = storeToRefs(store);
 const { isMobile } = useScrollOffset();
 
 const hover = ref(false);
+const imgRef = ref<HTMLImageElement | null>(null);
+const isHeroHidden = computed(
+  () => hiddenSourceKey.value === `card:${props.item.id}`
+);
 
 const handleMouseEnter = () => {
   if (!shouldEnableImageItemHover(isMobile.value)) {
@@ -48,7 +60,11 @@ watch(isMobile, (mobile) => {
 });
 
 const handleItemClick = () => {
-  void openAlbumModal(props.item);
+  hover.value = false;
+  void openAlbumModal(props.item, {
+    el: imgRef.value,
+    sourceKind: 'card',
+  });
 };
 </script>
 
@@ -78,6 +94,10 @@ const handleItemClick = () => {
   width: 100%;
   max-height: 600px;
   object-fit: cover;
+
+  &.is-hero-hidden {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 768px) {

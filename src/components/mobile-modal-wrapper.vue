@@ -1,13 +1,17 @@
 <!-- src/components/mobile-modal-wrapper.vue -->
 <template>
   <transition
-    name="mobile-modal"
-    :duration="{ enter: 400, leave: 350 }"
+    :name="heroMode ? 'mobile-hero-modal' : 'mobile-modal'"
+    :duration="heroMode ? { enter: 360, leave: 240 } : { enter: 400, leave: 350 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <div class="mobile-modal-container" v-if="visible">
-      <loading-placeholder :loading="realLoading" />
+    <div
+      class="mobile-modal-container"
+      :class="{ 'hero-leaving': heroMode && heroLeaving }"
+      v-if="visible"
+    >
+      <loading-placeholder v-if="showLoadingOverlay" :loading="realLoading" />
       <slot></slot>
     </div>
   </transition>
@@ -24,13 +28,21 @@ import {
 const props = defineProps<{
   visible: boolean;
   loading?: boolean;
+  heroMode?: boolean;
+  heroActive?: boolean;
+  heroLeaving?: boolean;
 }>();
 
 const entered = ref(getInitialModalEntered(props.visible));
-const realLoading = computed(() => getRealModalLoading({
-  entered: entered.value,
-  loading: props.loading,
-}));
+const realLoading = computed(() =>
+  getRealModalLoading({
+    entered: props.heroMode ? true : entered.value,
+    loading: props.loading,
+  })
+);
+const showLoadingOverlay = computed(
+  () => !(props.heroMode && props.heroActive)
+);
 
 const scrollLockState = {
   locked: false,
@@ -99,18 +111,23 @@ const handleAfterEnter = () => {
 
 const handleAfterLeave = () => {
   entered.value = false;
+  if (!props.heroLeaving) {
+    unlockDocumentScroll();
+  }
 };
 
 watch(
-  () => props.visible,
-  (visible) => {
+  [() => props.visible, () => props.heroLeaving],
+  ([visible, heroLeaving]) => {
     if (visible) {
       lockDocumentScroll();
       return;
     }
 
     entered.value = false;
-    unlockDocumentScroll();
+    if (!heroLeaving) {
+      unlockDocumentScroll();
+    }
   },
   {
     immediate: true,
@@ -140,6 +157,34 @@ onUnmounted(() => {
   animation: slide-down 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+.mobile-hero-modal-enter-active {
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-hero-modal-leave-active {
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.hero-leaving {
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.mobile-hero-modal-enter-from {
+  opacity: 0;
+}
+
+.mobile-hero-modal-leave-to {
+  opacity: 0;
+  transform: scale(0.94);
+
+  &.hero-leaving {
+    opacity: 0;
+    transform: none;
+  }
+}
+
 @keyframes slide-up {
   from {
     transform: translateY(100%);
@@ -155,6 +200,12 @@ onUnmounted(() => {
   }
   to {
     transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-hero-modal-leave-to {
+    transform: none;
   }
 }
 </style>

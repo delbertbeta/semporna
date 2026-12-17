@@ -23,7 +23,7 @@
           class="album-modal-slider-item flex items-center justify-center w-full h-full"
         >
           <loading-placeholder
-            :loading="!imageLoadedState[photo.id!]"
+            :loading="!imageLoadedState[photo.id!] && !suppressLoadingOverlay"
             theme="black"
           />
           <div class="swiper-zoom-container">
@@ -32,7 +32,10 @@
               @load="imageLoadedState[photo.id!] = true"
               :id="`image-id-${photo.id}`"
               class="album-modal-img max-h-full max-w-full h-full w-full"
-              :class="props.cover ? 'object-cover' : 'object-contain'"
+              :class="[
+                props.cover ? 'object-cover' : 'object-contain',
+                { 'is-hero-hidden': hideImageForHero && idx === currentSlideIndex },
+              ]"
               :src="photo.image.objectPath"
             />
             <live-photo-preview
@@ -98,10 +101,14 @@ const props = withDefaults(defineProps<{
   livePhotoMuted?: boolean;
   livePhotoAutoplay?: boolean;
   livePhotoPlaySignal?: number;
+  hideImageForHero?: boolean;
+  suppressLoadingOverlay?: boolean;
 }>(), {
   livePhotoMuted: true,
   livePhotoAutoplay: true,
   livePhotoPlaySignal: 0,
+  hideImageForHero: false,
+  suppressLoadingOverlay: false,
 });
 
 const modules = [Zoom];
@@ -237,6 +244,10 @@ watch(
 .swiper-zoom-container {
   width: 100%;
   height: 100%;
+}
+
+.album-modal-img.is-hero-hidden {
+  opacity: 0;
 }
 
 .left-arrow,

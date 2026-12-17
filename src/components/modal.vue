@@ -1,21 +1,25 @@
 <template>
   <transition
-    name="modal"
-    type="animation"
-    :duration="{ enter: 450, leave: 400 }"
+    :name="transitionName"
+    :type="heroMode ? undefined : 'animation'"
+    :duration="transitionDuration"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <div class="modal-container" v-if="visible">
+    <div
+      class="modal-container"
+      :class="{ 'hero-leaving': heroMode && heroLeaving }"
+      v-if="visible"
+    >
       <div class="modal-mask" @click="$emit('close')"></div>
       <div class="modal-wrapper" :class="{ [`size-${size}`]: true }">
         <div class="card-block">
           <div class="front-box">
-            <loading-placeholder :loading="realLoading" />
+            <loading-placeholder v-if="showLoadingOverlay" :loading="realLoading" />
             <slot></slot>
           </div>
           <transition name="rotate" type="animation">
-            <div class="back-box" v-if="!realLoading" />
+            <div class="back-box" v-if="showBackBox" />
           </transition>
         </div>
       </div>
@@ -35,6 +39,9 @@ const props = defineProps<{
   visible: boolean;
   size: 'small' | 'large' | 'middle';
   loading?: boolean;
+  heroMode?: boolean;
+  heroActive?: boolean;
+  heroLeaving?: boolean;
 }>();
 defineEmits<{
   close: [];
@@ -42,10 +49,26 @@ defineEmits<{
 
 const entered = ref(getInitialModalEntered(props.visible));
 
-const realLoading = computed(() => getRealModalLoading({
-  entered: entered.value,
-  loading: props.loading,
-}));
+const realLoading = computed(() =>
+  getRealModalLoading({
+    entered: props.heroMode ? true : entered.value,
+    loading: props.loading,
+  })
+);
+
+const showLoadingOverlay = computed(
+  () => !(props.heroMode && props.heroActive)
+);
+
+const showBackBox = computed(() =>
+  props.heroMode ? true : !realLoading.value
+);
+
+const transitionName = computed(() => (props.heroMode ? 'hero-modal' : 'modal'));
+
+const transitionDuration = computed(() =>
+  props.heroMode ? { enter: 440, leave: 260 } : { enter: 450, leave: 400 }
+);
 
 const handleAfterEnter = () => {
   entered.value = true;
@@ -156,6 +179,74 @@ const handleAfterLeave = () => {
   }
 }
 
+.hero-modal-enter-active {
+  .modal-mask {
+    transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card-block {
+    transition:
+      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 50ms,
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
+  }
+
+  .back-box {
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 180ms,
+      opacity 220ms ease 180ms;
+  }
+}
+
+.hero-modal-leave-active {
+  .modal-mask {
+    transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card-block {
+    transition:
+      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &.hero-leaving .card-block {
+    transition:
+      opacity 170ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.hero-modal-enter-from {
+  .modal-mask {
+    opacity: 0;
+  }
+
+  .card-block {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+
+  .back-box {
+    opacity: 0;
+    transform: rotate(0deg);
+  }
+}
+
+.hero-modal-leave-to {
+  .modal-mask {
+    opacity: 0;
+  }
+
+  .card-block {
+    opacity: 0;
+    transform: scale(0.935);
+  }
+
+  &.hero-leaving .card-block {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
 .rotate-enter-active {
   animation: rotate 0.3s ease-in-out both;
 }
@@ -195,6 +286,14 @@ const handleAfterLeave = () => {
 
   100% {
     transform: rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-modal-enter-from .card-block,
+  .hero-modal-leave-to .card-block,
+  .hero-modal-enter-from .back-box {
+    transform: none;
   }
 }
 </style>

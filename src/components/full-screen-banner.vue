@@ -38,8 +38,12 @@
           </div>
           <img
             class="full-screen-banner-img"
+            :class="{
+              'is-hero-hidden': hiddenSourceKey === `banner:${album.id}`,
+            }"
+            :data-album-banner-id="album.id"
             :src="album.poster.objectPath"
-            @click="handleBannerClick(album)"
+            @click="handleBannerClick(album, $event)"
           />
         </div>
       </swiper-slide>
@@ -79,7 +83,7 @@ import { useScrollOffset } from '@/composables/useScrollOffset';
 
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
-const { isAnyModalOpen } = storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey } = storeToRefs(appStore);
 const { isMobile } = useScrollOffset();
 const { albums } = storeToRefs(albumStore);
 const modules = [Autoplay];
@@ -177,8 +181,11 @@ const slidePrev = () => {
   swiperRef.value?.slidePrev();
 };
 
-const handleBannerClick = (album: AlbumMeta) => {
-  void appStore.openAlbumModal(album);
+const handleBannerClick = (album: AlbumMeta, event: MouseEvent) => {
+  void appStore.openAlbumModal(album, {
+    el: event.currentTarget as HTMLImageElement | null,
+    sourceKind: 'banner',
+  });
 };
 
 watch(isAnyModalOpen, (newValue) => {
@@ -228,6 +235,10 @@ onUnmounted(() => {
     width: 100%;
     object-fit: cover;
     border-radius: 4px;
+
+    &.is-hero-hidden {
+      opacity: 0;
+    }
   }
 }
 
