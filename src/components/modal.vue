@@ -8,7 +8,10 @@
   >
     <div
       class="modal-container"
-      :class="{ 'hero-leaving': heroMode && heroLeaving }"
+      :class="{
+        'hero-flipping': heroMode && heroFlipping,
+        'hero-leaving': heroMode && heroLeaving,
+      }"
       v-if="visible"
     >
       <div class="modal-mask" @click="$emit('close')"></div>
@@ -41,6 +44,7 @@ const props = defineProps<{
   loading?: boolean;
   heroMode?: boolean;
   heroActive?: boolean;
+  heroFlipping?: boolean;
   heroLeaving?: boolean;
 }>();
 defineEmits<{
@@ -61,13 +65,13 @@ const showLoadingOverlay = computed(
 );
 
 const showBackBox = computed(() =>
-  props.heroMode ? true : !realLoading.value
+  props.heroMode ? !props.heroFlipping && !props.heroLeaving : !realLoading.value
 );
 
 const transitionName = computed(() => (props.heroMode ? 'hero-modal' : 'modal'));
 
 const transitionDuration = computed(() =>
-  props.heroMode ? { enter: 440, leave: 260 } : { enter: 450, leave: 400 }
+  props.heroMode ? { enter: 640, leave: 440 } : { enter: 450, leave: 400 }
 );
 
 const handleAfterEnter = () => {
@@ -151,6 +155,12 @@ const handleAfterLeave = () => {
     opacity: 1;
     backdrop-filter: blur(32px);
   }
+
+  &.hero-flipping .card-block,
+  &.hero-leaving .card-block {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 .modal-enter-active,
@@ -181,37 +191,25 @@ const handleAfterLeave = () => {
 
 .hero-modal-enter-active {
   .modal-mask {
-    transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .card-block {
+  &:not(.hero-flipping) .card-block {
     transition:
-      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 50ms,
-      transform 340ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
-  }
-
-  .back-box {
-    transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 180ms,
-      opacity 220ms ease 180ms;
+      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
 .hero-modal-leave-active {
   .modal-mask {
-    transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .card-block {
+  &:not(.hero-leaving) .card-block {
     transition:
-      opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  &.hero-leaving .card-block {
-    transition:
-      opacity 170ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -220,14 +218,9 @@ const handleAfterLeave = () => {
     opacity: 0;
   }
 
-  .card-block {
+  &:not(.hero-flipping) .card-block {
     opacity: 0;
-    transform: scale(0.965);
-  }
-
-  .back-box {
-    opacity: 0;
-    transform: rotate(0deg);
+    transform: scale(0.95);
   }
 }
 
@@ -236,23 +229,18 @@ const handleAfterLeave = () => {
     opacity: 0;
   }
 
-  .card-block {
+  &:not(.hero-leaving) .card-block {
     opacity: 0;
-    transform: scale(0.935);
-  }
-
-  &.hero-leaving .card-block {
-    opacity: 0;
-    transform: scale(0.985);
+    transform: scale(0.93);
   }
 }
 
 .rotate-enter-active {
-  animation: rotate 0.3s ease-in-out both;
+  animation: rotate 260ms var(--ease-out) both;
 }
 
 .rotate-leave-active {
-  animation: rotate 0.3s ease-in-out both reverse;
+  animation: rotate 200ms var(--ease-out) both reverse;
 }
 
 @keyframes bounce-in {
@@ -291,8 +279,7 @@ const handleAfterLeave = () => {
 
 @media (prefers-reduced-motion: reduce) {
   .hero-modal-enter-from .card-block,
-  .hero-modal-leave-to .card-block,
-  .hero-modal-enter-from .back-box {
+  .hero-modal-leave-to .card-block {
     transform: none;
   }
 }

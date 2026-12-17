@@ -46,10 +46,10 @@ const { isStagePushedBack } = storeToRefs(appStore);
   width: 100%;
   position: relative;
   transform-origin: center center;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
 
   &.is-pushed-back {
-    transform: scale(0.968);
+    transform: scale(0.955);
   }
 }
 

@@ -2,17 +2,22 @@
 <template>
   <transition
     :name="heroMode ? 'mobile-hero-modal' : 'mobile-modal'"
-    :duration="heroMode ? { enter: 360, leave: 240 } : { enter: 400, leave: 350 }"
+    :duration="heroMode ? { enter: 560, leave: 400 } : { enter: 400, leave: 350 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
     <div
       class="mobile-modal-container"
-      :class="{ 'hero-leaving': heroMode && heroLeaving }"
+      :class="{
+        'hero-flipping': heroMode && heroFlipping,
+        'hero-leaving': heroMode && heroLeaving,
+      }"
       v-if="visible"
     >
       <loading-placeholder v-if="showLoadingOverlay" :loading="realLoading" />
-      <slot></slot>
+      <div class="mobile-modal-content">
+        <slot></slot>
+      </div>
     </div>
   </transition>
 </template>
@@ -30,6 +35,7 @@ const props = defineProps<{
   loading?: boolean;
   heroMode?: boolean;
   heroActive?: boolean;
+  heroFlipping?: boolean;
   heroLeaving?: boolean;
 }>();
 
@@ -147,6 +153,26 @@ onUnmounted(() => {
   background: #212121;
   overflow: hidden;
   overscroll-behavior: contain;
+
+  &.hero-flipping {
+    background: rgba(18, 19, 21, 0.84);
+    transition: background-color 240ms ease;
+
+    .mobile-modal-content {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &.hero-leaving .mobile-modal-content {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.mobile-modal-content {
+  width: 100%;
+  height: 100%;
 }
 
 .mobile-modal-enter-active {
@@ -158,16 +184,16 @@ onUnmounted(() => {
 }
 
 .mobile-hero-modal-enter-active {
-  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-hero-modal-leave-active {
   transition:
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 
   &.hero-leaving {
-    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 

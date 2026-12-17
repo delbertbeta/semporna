@@ -7,10 +7,10 @@ import {
   buildAlbumRouteLocation,
 } from '@/utils/album-route';
 import {
+  FlipCardMetrics,
   RectLike,
-  computeAlbumImageContainerRect,
-  computeContainedRect,
-  computeHeroFlight,
+  computeAlbumModalRect,
+  computeFlipCardMetrics,
   isRectVisibleInViewport,
   unscaleRectFromCenter,
 } from '@/utils/hero-transition';
@@ -25,19 +25,30 @@ export interface HeroOrigin {
   rect: RectLike;
   radius: number;
   src: string;
-  naturalAspect: number;
   meta: AlbumMeta;
+}
+
+export interface HeroCloseSnapshot {
+  imgEl?: HTMLImageElement | null;
+  photoSrc?: string;
+  title?: string;
+  description?: string;
+  mainArea?: string;
+  subArea?: string;
+  albumId?: string;
 }
 
 export interface HeroFlightPayload {
   token: number;
   phase: 'entering' | 'leaving';
-  src: string;
-  targetRect: RectLike;
-  fromTransform: string;
-  toTransform: string;
-  fromClipPath: string;
-  toClipPath: string;
+  isMobile: boolean;
+  frontSrc: string;
+  backSrc: string;
+  mainArea: string;
+  subArea: string;
+  title: string;
+  description: string;
+  metrics: FlipCardMetrics;
   duration: number;
 }
 
@@ -89,9 +100,8 @@ const findDestinationSourceElement = (
     return null;
   }
 
-  const escapedId = typeof CSS !== 'undefined' && CSS.escape
-    ? CSS.escape(albumId)
-    : albumId;
+  const escapedId =
+    typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(albumId) : albumId;
 
   if (preferredKind === 'banner') {
     const activeBanner = document.querySelector(
@@ -173,21 +183,17 @@ export const useAppStore = defineStore('app', () => {
       const sourceRect = unscaleRectFromCenter(rawRect, stageScale, vw, vh);
 
       if (sourceRect.width > 0 && sourceRect.height > 0) {
-        const naturalAspect =
-          sourceEl.naturalWidth > 0 && sourceEl.naturalHeight > 0
-            ? sourceEl.naturalWidth / sourceEl.naturalHeight
-            : sourceRect.width / sourceRect.height;
         const radius = parseElementRadius(sourceEl);
-        const src = sourceEl.currentSrc || sourceEl.src || item.poster.objectPath;
+        const src =
+          sourceEl.currentSrc || sourceEl.src || item.poster.objectPath;
         const sourceKey = `${sourceKind}:${albumId}`;
 
-        const targetContainer = computeAlbumImageContainerRect(vw, vh, isMobile);
-        const targetRect = computeContainedRect(targetContainer, naturalAspect);
-        const flight = computeHeroFlight({
+        const targetRect = computeAlbumModalRect(vw, vh, isMobile);
+        const metrics = computeFlipCardMetrics({
           sourceRect,
           sourceRadius: radius,
           targetRect,
-          naturalAspect,
+          viewportWidth: vw,
         });
 
         flightToken += 1;
@@ -198,7 +204,6 @@ export const useAppStore = defineStore('app', () => {
           rect: sourceRect,
           radius,
           src,
-          naturalAspect,
           meta: item,
         };
         hiddenSourceKey.value = sourceKey;
@@ -207,13 +212,15 @@ export const useAppStore = defineStore('app', () => {
         heroFlight.value = {
           token: flightToken,
           phase: 'entering',
-          src,
-          targetRect: flight.targetRect,
-          fromTransform: flight.fromTransform,
-          toTransform: flight.toTransform,
-          fromClipPath: flight.fromClipPath,
-          toClipPath: flight.toClipPath,
-          duration: isMobile ? 380 : 420,
+          isMobile,
+          frontSrc: src,
+          backSrc: src,
+          mainArea: item.mainArea || '',
+          subArea: item.subArea || '',
+          title: '',
+          description: '',
+          metrics,
+          duration: isMobile ? 560 : 640,
         };
       } else {
         activeHeroOrigin.value = null;
@@ -225,6 +232,26 @@ export const useAppStore = defineStore('app', () => {
     }
 
     await router.push(buildAlbumRouteLocation(item.id));
+  };
+
+  const syncHeroBackContent = (content: {
+    title?: string;
+    description?: string;
+    photoSrc?: string;
+  }) => {
+    if (!heroFlight.value || heroFlight.value.phase !== 'entering') {
+      return;
+    }
+
+    if (content.title !== undefined) {
+      heroFlight.value.title = content.title;
+    }
+    if (content.description !== undefined) {
+      heroFlight.value.description = content.description;
+    }
+    if (content.photoSrc) {
+      heroFlight.value.backSrc = content.photoSrc;
+    }
   };
 
   const notifyModalImageReady = () => {
@@ -248,17 +275,13 @@ export const useAppStore = defineStore('app', () => {
     heroFlight.value = null;
   };
 
-  const startReturnFlight = (
-    currentImgEl?: HTMLImageElement | null,
-    fallbackSrc?: string,
-    albumIdOverride?: string
-  ): boolean => {
+  const startReturnFlight = (snapshot?: HeroCloseSnapshot): boolean => {
     if (heroPhase.value === 'leaving') {
       return true;
     }
 
     const routeAlbumId =
-      albumIdOverride ||
+      snapshot?.albumId ||
       (typeof router.currentRoute.value.params.albumId === 'string'
         ? router.currentRoute.value.params.albumId
         : activeHeroOrigin.value?.albumId);
@@ -303,45 +326,25 @@ export const useAppStore = defineStore('app', () => {
     }
 
     const destRadius = parseElementRadius(destMatch.el);
-
-    const src =
-      currentImgEl?.currentSrc ||
-      currentImgEl?.src ||
-      fallbackSrc ||
-      destMatch.el.currentSrc ||
-      destMatch.el.src;
-
-    const naturalAspect =
-      currentImgEl && currentImgEl.naturalWidth > 0 && currentImgEl.naturalHeight > 0
-        ? currentImgEl.naturalWidth / currentImgEl.naturalHeight
-        : destMatch.el.naturalWidth > 0 && destMatch.el.naturalHeight > 0
-          ? destMatch.el.naturalWidth / destMatch.el.naturalHeight
-          : destRect.width / Math.max(destRect.height, 1);
-
-    let startRect: RectLike;
-    if (currentImgEl) {
-      const liveRect = currentImgEl.getBoundingClientRect();
-      if (liveRect.width > 0 && liveRect.height > 0) {
-        startRect = computeContainedRect(liveRect, naturalAspect);
-      } else {
-        startRect = computeContainedRect(
-          computeAlbumImageContainerRect(vw, vh, isMobile),
-          naturalAspect
-        );
-      }
-    } else {
-      startRect = computeContainedRect(
-        computeAlbumImageContainerRect(vw, vh, isMobile),
-        naturalAspect
-      );
-    }
-
-    const flight = computeHeroFlight({
+    const targetRect = computeAlbumModalRect(vw, vh, isMobile);
+    const metrics = computeFlipCardMetrics({
       sourceRect: destRect,
       sourceRadius: destRadius,
-      targetRect: startRect,
-      naturalAspect,
+      targetRect,
+      viewportWidth: vw,
     });
+
+    const frontSrc =
+      destMatch.el.currentSrc ||
+      destMatch.el.src ||
+      activeHeroOrigin.value?.src ||
+      snapshot?.photoSrc ||
+      '';
+    const backSrc =
+      snapshot?.imgEl?.currentSrc ||
+      snapshot?.imgEl?.src ||
+      snapshot?.photoSrc ||
+      frontSrc;
 
     flightToken += 1;
     hiddenSourceKey.value = destMatch.sourceKey;
@@ -349,13 +352,17 @@ export const useAppStore = defineStore('app', () => {
     heroFlight.value = {
       token: flightToken,
       phase: 'leaving',
-      src,
-      targetRect: flight.targetRect,
-      fromTransform: flight.toTransform,
-      toTransform: flight.fromTransform,
-      fromClipPath: flight.toClipPath,
-      toClipPath: flight.fromClipPath,
-      duration: isMobile ? 320 : 340,
+      isMobile,
+      frontSrc,
+      backSrc,
+      mainArea:
+        snapshot?.mainArea || activeHeroOrigin.value?.meta.mainArea || '',
+      subArea:
+        snapshot?.subArea || activeHeroOrigin.value?.meta.subArea || '',
+      title: snapshot?.title || '',
+      description: snapshot?.description || '',
+      metrics,
+      duration: isMobile ? 460 : 520,
     };
 
     return true;
@@ -372,11 +379,8 @@ export const useAppStore = defineStore('app', () => {
     activeHeroOrigin.value = null;
   };
 
-  const closeAlbumModal = async (
-    currentImgEl?: HTMLImageElement | null,
-    fallbackSrc?: string
-  ) => {
-    startReturnFlight(currentImgEl, fallbackSrc);
+  const closeAlbumModal = async (snapshot?: HeroCloseSnapshot) => {
+    startReturnFlight(snapshot);
 
     const isAlbumRoute = router.currentRoute.value.name === ALBUM_ROUTE_NAME;
     const canGoBackInApp = Boolean(window.history.state?.back);
@@ -401,6 +405,7 @@ export const useAppStore = defineStore('app', () => {
     isStagePushedBack,
     openAlbumModal,
     closeAlbumModal,
+    syncHeroBackContent,
     notifyModalImageReady,
     markHeroEnterLanded,
     finishHeroEnter,

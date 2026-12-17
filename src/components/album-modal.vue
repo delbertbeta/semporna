@@ -6,6 +6,7 @@
     :loading="loading"
     hero-mode
     :hero-active="isHeroTransitionActive"
+    :hero-flipping="heroPhase === 'entering'"
     :hero-leaving="isHeroLeaving"
   >
     <div
@@ -184,6 +185,7 @@
     :loading="loading"
     hero-mode
     :hero-active="isHeroTransitionActive"
+    :hero-flipping="heroPhase === 'entering'"
     :hero-leaving="isHeroLeaving"
     size="large"
   >
@@ -250,7 +252,12 @@ import { getAlbumSliderKey } from '@/utils/album-slider';
 import { hasLivePhoto } from '@/utils/live-photo';
 
 const store = useAppStore();
-const { closeAlbumModal, notifyModalImageReady, startReturnFlight } = store;
+const {
+  closeAlbumModal,
+  syncHeroBackContent,
+  notifyModalImageReady,
+  startReturnFlight,
+} = store;
 const {
   heroPhase,
   activeHeroOrigin,
@@ -431,15 +438,21 @@ const getActivePhotoImgEl = () => {
   ) as HTMLImageElement | null;
 };
 
+const buildCloseSnapshot = (albumIdOverride?: string) => ({
+  imgEl: getActivePhotoImgEl(),
+  photoSrc: currentPhoto.value?.image.objectPath,
+  title: currentPhoto.value?.title,
+  description: currentPhoto.value?.description,
+  mainArea: displayAlbum.value?.mainArea,
+  subArea: displayAlbum.value?.subArea,
+  albumId: albumIdOverride,
+});
+
 watch(
   albumRouteId,
   (albumId, prevAlbumId) => {
     if (prevAlbumId && !albumId && heroPhase.value !== 'leaving') {
-      startReturnFlight(
-        getActivePhotoImgEl(),
-        currentPhoto.value?.image.objectPath,
-        prevAlbumId
-      );
+      startReturnFlight(buildCloseSnapshot(prevAlbumId));
     }
 
     currentSlideIndexMobile.value = 0;
@@ -475,6 +488,11 @@ watch(
 
     currentPhoto.value = detail.photos[0];
     currentSlideIndexMobile.value = 0;
+    syncHeroBackContent({
+      title: detail.photos[0].title,
+      description: detail.photos[0].description,
+      photoSrc: detail.photos[0].image.objectPath,
+    });
   },
   {
     immediate: true,
@@ -482,14 +500,13 @@ watch(
 );
 
 const handleCloseModal = () => {
-  const activeImg = getActivePhotoImgEl();
-  const fallbackSrc = currentPhoto.value?.image.objectPath;
+  const snapshot = buildCloseSnapshot();
   isExpanded.value = false;
   showMobileExif.value = false;
   showMobileLivePanel.value = false;
   isLivePhotoPlaying.value = false;
   isMobilePhotoZoomed.value = false;
-  void closeAlbumModal(activeImg, fallbackSrc);
+  void closeAlbumModal(snapshot);
 };
 
 const fullscreenImage = ref();

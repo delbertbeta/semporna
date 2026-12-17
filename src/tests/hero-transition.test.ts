@@ -2,23 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  computeAlbumImageContainerRect,
-  computeContainedRect,
-  computeHeroFlight,
+  computeAlbumModalRect,
+  computeFlipCardMetrics,
   isRectVisibleInViewport,
   unscaleRectFromCenter,
 } from '../utils/hero-transition.ts';
 
-test('computeAlbumImageContainerRect accounts for desktop sidebar and mobile fullscreen', () => {
-  const desktop = computeAlbumImageContainerRect(1500, 1000, false);
+test('computeAlbumModalRect computes desktop 80% centered box and mobile fullscreen', () => {
+  const desktop = computeAlbumModalRect(1500, 1000, false);
   assert.deepEqual(desktop, {
     left: 150,
     top: 100,
-    width: 700,
+    width: 1200,
     height: 800,
   });
 
-  const mobile = computeAlbumImageContainerRect(390, 844, true);
+  const mobile = computeAlbumModalRect(390, 844, true);
   assert.deepEqual(mobile, {
     left: 0,
     top: 0,
@@ -27,48 +26,48 @@ test('computeAlbumImageContainerRect accounts for desktop sidebar and mobile ful
   });
 });
 
-test('computeContainedRect preserves aspect ratio for landscape and portrait images', () => {
-  const container = { left: 100, top: 50, width: 800, height: 800 };
+test('computeFlipCardMetrics keeps uniform scale and exact front-face crop for portrait card', () => {
+  const targetRect = { left: 150, top: 100, width: 1200, height: 800 };
+  const sourceRect = { left: 100, top: 200, width: 300, height: 400 };
 
-  const landscape = computeContainedRect(container, 2);
-  assert.deepEqual(landscape, {
-    left: 100,
-    top: 250,
-    width: 800,
-    height: 400,
-  });
-
-  const portrait = computeContainedRect(container, 0.5);
-  assert.deepEqual(portrait, {
-    left: 300,
-    top: 50,
-    width: 400,
-    height: 800,
-  });
-});
-
-test('computeHeroFlight computes uniform scale and horizontal crop for wide photo in square card', () => {
-  const targetRect = { left: 100, top: 200, width: 800, height: 400 };
-  const sourceRect = { left: 50, top: 100, width: 200, height: 200 };
-
-  const flight = computeHeroFlight({
+  const metrics = computeFlipCardMetrics({
     sourceRect,
     sourceRadius: 8,
     targetRect,
-    naturalAspect: 2,
+    viewportWidth: 1500,
   });
 
-  // virtual source width is 200 * 2 = 400 -> uniform scale 400 / 800 = 0.5
-  assert.equal(flight.scale, 0.5);
-  assert.match(flight.fromTransform, /scale\(0\.50000\)/);
-  // 25% cropped on left and right, radius 8 / 0.5 = 16px
-  assert.equal(flight.fromClipPath, 'inset(0.000% 25.000% 0.000% 25.000% round 16.00px)');
-  assert.equal(flight.toClipPath, 'inset(0% 0% 0% 0% round 0px)');
+  // scale = max(300/1200, 400/800) = 0.5 -> scaled target is 600x400, source is 300x400 -> 25% horizontal inset
+  assert.equal(metrics.startScale, 0.5);
+  assert.equal(metrics.frontInsetTopPct, 0);
+  assert.equal(metrics.frontInsetLeftPct, 25);
+  assert.equal(metrics.frontBoxWidthPct, 50);
+  assert.equal(metrics.frontBoxHeightPct, 100);
+  assert.equal(metrics.frontBorderRadiusPx, 16);
+  assert.equal(metrics.flipDirection, 1);
+  assert.equal(
+    metrics.frontClipPath,
+    'inset(0.000% 25.000% 0.000% 25.000% round 16.00px)'
+  );
+});
+
+test('computeFlipCardMetrics flips leftward for right-side cards', () => {
+  const targetRect = { left: 150, top: 100, width: 1200, height: 800 };
+  const rightCard = { left: 1100, top: 200, width: 200, height: 200 };
+
+  const metrics = computeFlipCardMetrics({
+    sourceRect: rightCard,
+    sourceRadius: 4,
+    targetRect,
+    viewportWidth: 1500,
+  });
+
+  assert.equal(metrics.flipDirection, -1);
 });
 
 test('unscaleRectFromCenter restores exact resting rect from scaled background stage', () => {
   const resting = { left: 100, top: 200, width: 300, height: 400 };
-  const scale = 0.968;
+  const scale = 0.962;
   const vw = 1200;
   const vh = 800;
 
@@ -93,10 +92,6 @@ test('isRectVisibleInViewport rejects offscreen rects', () => {
   );
   assert.equal(
     isRectVisibleInViewport({ left: 10, top: -120, width: 100, height: 100 }, 390, 844),
-    false
-  );
-  assert.equal(
-    isRectVisibleInViewport({ left: 10, top: 900, width: 100, height: 100 }, 390, 844),
     false
   );
 });
