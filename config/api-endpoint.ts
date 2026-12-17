@@ -1,7 +1,7 @@
 export const API_ENDPOINTS = {
   dev: 'https://brando-dev-api.delbertbeta.life',
-  staging: 'https://brando-staging-api.delbertbeta.life',
-  prod: 'https://brando-api.delbertbeta.life',
+  staging: 'https://brando.staging.delbertbeta.life',
+  prod: 'https://brando.delbertbeta.life',
 } as const;
 
 export type AppEnv = keyof typeof API_ENDPOINTS;
