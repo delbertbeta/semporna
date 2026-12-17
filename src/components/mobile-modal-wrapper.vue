@@ -33,6 +33,7 @@ const scrollLockState = {
   bodyLeft: '',
   bodyRight: '',
   bodyWidth: '',
+  bodyHeight: '',
 };
 
 const lockDocumentScroll = () => {
@@ -52,10 +53,12 @@ const lockDocumentScroll = () => {
   scrollLockState.bodyLeft = body.style.left;
   scrollLockState.bodyRight = body.style.right;
   scrollLockState.bodyWidth = body.style.width;
+  scrollLockState.bodyHeight = body.style.height;
 
   documentElement.style.overflow = 'hidden';
   documentElement.style.overscrollBehavior = 'none';
-  body.style.overflow = 'hidden';
+  body.style.overflow = 'visible';
+  body.style.height = 'auto';
   body.style.position = 'fixed';
   body.style.top = `-${scrollLockState.scrollY}px`;
   body.style.left = '0';
@@ -78,6 +81,7 @@ const unlockDocumentScroll = () => {
   body.style.left = scrollLockState.bodyLeft;
   body.style.right = scrollLockState.bodyRight;
   body.style.width = scrollLockState.bodyWidth;
+  body.style.height = scrollLockState.bodyHeight;
   window.scrollTo(0, scrollLockState.scrollY);
 
   scrollLockState.locked = false;

@@ -90,9 +90,13 @@ test('animates live photo control visibility at the slider transition speed', ()
   );
 });
 
-test('uses EXIF-aligned live photo panel with sound switch on desktop and mobile', () => {
+test('uses EXIF-aligned live photo panel on desktop and translucent checkmark menu on mobile', () => {
   const panelSource = readFileSync(
     resolve(process.cwd(), 'src/components/album-live-photo-panel.vue'),
+    'utf8'
+  );
+  const toolbarSource = readFileSync(
+    resolve(process.cwd(), 'src/components/album-modal-toolbar.vue'),
     'utf8'
   );
   const modalSource = readFileSync(
@@ -102,5 +106,8 @@ test('uses EXIF-aligned live photo panel with sound switch on desktop and mobile
 
   assert.match(panelSource, /role="switch"/);
   assert.match(panelSource, /rgba\(111,\s*151,\s*95,\s*0\.16\)/);
-  assert.match(modalSource, /<album-live-photo-panel/);
+  assert.match(toolbarSource, /<album-live-photo-panel/);
+  assert.match(modalSource, /mobile-live-pill/);
+  assert.match(modalSource, /mobile-live-dropdown/);
+  assert.match(modalSource, /CheckIcon/);
 });
