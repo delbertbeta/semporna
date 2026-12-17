@@ -2,7 +2,7 @@
 <template>
   <transition
     name="mobile-modal"
-    :duration="{ enter: 400, leave: 350 }"
+    :duration="{ enter: 360, leave: 280 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
@@ -133,11 +133,39 @@ onUnmounted(() => {
 }
 
 .mobile-modal-enter-active {
-  animation: slide-up 0.4s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: slide-up 360ms var(--ease-drawer) both;
 }
 
 .mobile-modal-leave-active {
-  animation: slide-down 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: slide-down 280ms var(--ease-drawer) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-modal-enter-active {
+    animation: mobile-fade-in 200ms ease both;
+  }
+
+  .mobile-modal-leave-active {
+    animation: mobile-fade-out 160ms ease both;
+  }
+}
+
+@keyframes mobile-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mobile-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes slide-up {

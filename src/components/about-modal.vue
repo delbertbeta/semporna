@@ -30,7 +30,9 @@
         「尽情燃烧吧，为了格拉默的未来……」
         「为了，女皇陛下……」</div>
       <div class="signature">Semporna Powered by delbertbeta & shyrii</div>
-      <div class="footer">已阅</div>
+      <button class="footer" type="button" @click="handleCloseModal">
+        已阅
+      </button>
     </div>
   </modal>
 </template>
@@ -80,9 +82,40 @@ const handleCloseModal = () => {
     bottom: 85px;
     left: 50%;
     transform: translateX(-50%);
+    border: 0;
+    background: transparent;
+    padding: 4px 12px;
     font-weight: 600;
     font-size: 24px;
     line-height: 34px;
+    color: #121315;
+    cursor: pointer;
+    transition:
+      opacity 160ms ease,
+      transform 140ms var(--ease-out);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 2px;
+      height: 1.5px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 200ms var(--ease-out);
+    }
+
+    &:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-modal .footer:hover::after {
+    transform: scaleX(1);
   }
 }
 </style>

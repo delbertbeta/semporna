@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { AlbumRes } from '@/typings';
 import {
   canAutoplayLivePhoto,
@@ -32,12 +32,26 @@ const props = defineProps<{
   cover?: boolean;
 }>();
 
+const emit = defineEmits<{
+  (e: 'playing-change', playing: boolean): void;
+}>();
+
 const videoRef = ref<HTMLVideoElement | null>(null);
 const isPlaying = ref(false);
 const autoplayedKey = ref<string | null>(null);
 
 const replayKey = computed(() =>
   getLivePhotoReplayKey(props.photo.id, props.playSignal)
+);
+
+watch(
+  [isPlaying, () => props.active],
+  ([playing, active]) => {
+    if (active) {
+      emit('playing-change', playing);
+    }
+  },
+  { immediate: true }
 );
 
 const resetAndPlay = async () => {
@@ -92,10 +106,17 @@ watch(
   () => props.playSignal,
   () => {
     if (props.active) {
+      isPlaying.value = false;
       void resetAndPlay();
     }
   }
 );
+
+onBeforeUnmount(() => {
+  if (props.active && isPlaying.value) {
+    emit('playing-change', false);
+  }
+});
 </script>
 
 <style scoped lang="less">
@@ -107,7 +128,7 @@ watch(
   object-fit: contain;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.16s ease-out;
+  transition: opacity 160ms var(--ease-out);
 
   &.cover {
     object-fit: cover;

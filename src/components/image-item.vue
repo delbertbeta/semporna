@@ -64,11 +64,30 @@ const handleItemClick = () => {
   box-shadow: 0 4px 64px rgba(0, 0, 0, 0.06);
   background-color: rgba(241, 241, 241);
   transform: translateY(0);
-  transition: all 0.3s ease-in-out;
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
 
-  &:hover {
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .image-box:hover {
     box-shadow: 6px 10px 64px rgba(0, 0, 0, 0.14);
     transform: translateY(-8px);
+  }
+
+  .image-box:hover:active {
+    transform: translateY(-6px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-box:hover,
+  .image-box:active {
+    transform: none;
   }
 }
 

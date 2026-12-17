@@ -4,9 +4,10 @@
       v-if="mobile"
       class="mobile-exif-close"
       type="button"
+      aria-label="关闭 EXIF 信息"
       @click="emit('close')"
     >
-      <XMarkIcon class="size-4" />
+      <XMarkIcon class="size-4 close-svg" />
     </button>
     <div class="exif-panel-card">
       <div class="exif-panel-time">
@@ -151,6 +152,34 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 140ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  .close-svg {
+    transition: transform 200ms var(--ease-out);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mobile-exif-close:hover {
+    background: rgba(17, 24, 39, 0.14);
+
+    .close-svg {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-exif-close:hover .close-svg {
+    transform: none;
+  }
 }
 
 .exif-panel-shell.mobile {

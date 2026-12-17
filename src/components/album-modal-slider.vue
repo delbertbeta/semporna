@@ -43,25 +43,30 @@
               :autoplay="livePhotoAutoplay"
               :play-signal="livePhotoPlaySignal"
               :cover="props.cover"
+              @playing-change="handleLivePhotoPlayingChange(idx, $event)"
             />
           </div>
         </div>
       </swiper-slide>
     </swiper>
-    <div
+    <button
       v-if="(album?.photos?.length || 0) > 1"
       class="left-arrow"
+      type="button"
+      aria-label="上一张"
       @click="slidePrev"
     >
       <svg-icon name="left" :width="16" :height="16" class="arrow-icon" />
-    </div>
-    <div
+    </button>
+    <button
       v-if="(album?.photos?.length || 0) > 1"
       class="right-arrow"
+      type="button"
+      aria-label="下一张"
       @click="slideNext"
     >
       <svg-icon name="right" :width="16" :height="16" class="arrow-icon" />
-    </div>
+    </button>
   </div>
 </template>
 
@@ -84,6 +89,7 @@ const emit = defineEmits<{
   (e: 'slideChange', photo: AlbumRes['photos'][0]): void;
   (e: 'image-loading-state', loading: boolean): void;
   (e: 'zoom-state-change', zoomed: boolean): void;
+  (e: 'live-photo-playing-change', playing: boolean): void;
 }>();
 
 const props = withDefaults(defineProps<{
@@ -172,12 +178,19 @@ watchEffect(() => {
   }
 });
 
+const handleLivePhotoPlayingChange = (idx: number, playing: boolean) => {
+  if (idx === currentSlideIndex.value) {
+    emit('live-photo-playing-change', playing);
+  }
+};
+
 const handleSwiper = (swiper: SwiperInner) => {
   swiperRef.value = swiper;
   swiper.on('slideChange', () => {
     resetZoomState(swiper);
     const currentIndex = swiper.realIndex;
     currentSlideIndex.value = Number.isNaN(currentIndex) ? 0 : currentIndex;
+    emit('live-photo-playing-change', false);
     const photos = props.album?.photos || [];
     if (photos[currentIndex]) {
       emit('slideChange', photos[currentIndex]);
@@ -226,17 +239,13 @@ watch(
   height: 100%;
 }
 
-.album-modal-slider-container:hover {
-  .left-arrow,
-  .right-arrow {
-    opacity: 0.8;
-  }
-}
-
 .left-arrow,
 .right-arrow {
   left: 18px;
   top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 0;
   border-radius: 50%;
   position: absolute;
   height: 32px;
@@ -245,16 +254,57 @@ watch(
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(32px);
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(16px);
   cursor: pointer;
   opacity: 0;
-  transition: all 0.2s ease-out;
+  transition:
+    opacity 180ms var(--ease-out),
+    background-color 160ms ease,
+    transform 150ms var(--ease-out);
+
+  &:active {
+    transform: translateY(-50%) scale(0.92);
+  }
+
+  .arrow-icon {
+    transition: transform 180ms var(--ease-out);
+  }
 }
 
 .right-arrow {
   left: unset;
   right: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .album-modal-slider-container:hover {
+    .left-arrow,
+    .right-arrow {
+      opacity: 0.82;
+    }
+  }
+
+  .left-arrow:hover,
+  .right-arrow:hover {
+    opacity: 1 !important;
+    background-color: rgba(0, 0, 0, 0.88);
+  }
+
+  .left-arrow:hover .arrow-icon {
+    transform: translateX(-2px);
+  }
+
+  .right-arrow:hover .arrow-icon {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .left-arrow:hover .arrow-icon,
+  .right-arrow:hover .arrow-icon {
+    transform: none;
+  }
 }
 
 .swiper-wrapper {

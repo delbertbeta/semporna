@@ -175,7 +175,14 @@ const toggleMonth = (year: number, month: number) => {
   cursor: pointer;
   color: #a9a9a9;
   font-weight: bold;
-  transition: color 0.3s ease-in-out;
+  transform-origin: left center;
+  transition:
+    color 180ms ease,
+    transform 140ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+  }
 
   &.active {
     color: #121315;
@@ -193,31 +200,55 @@ const toggleMonth = (year: number, month: number) => {
   color: #a9a9a9;
   cursor: pointer;
   font-weight: bold;
-  transition: color 0.3s ease-in-out;
+  transform-origin: left center;
+  transition:
+    color 180ms ease,
+    transform 140ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+  }
 
   &.active {
     color: #121315;
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .timeline-item:hover:not(.active),
+  .timeline-month-item:hover:not(.active) {
+    color: #555960;
+  }
+}
+
 .slide-fade-enter-active,
 .slide-fade-leave-active {
-  transition: all 0.3s ease-in-out;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out),
+    max-height 240ms var(--ease-out);
 }
 
 .slide-fade-enter-from,
 .slide-fade-leave-to {
   opacity: 0;
-  transform: translateX(-10px);
+  transform: translateX(-8px);
   max-height: 0;
 }
 
 .slide-fade-leave-to {
-  transform: translateX(20px);
+  transform: translateX(8px);
 }
 
 .slide-fade-enter-to,
 .slide-fade-leave-from {
   max-height: calc(25px * var(--month-count));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-fade-enter-from,
+  .slide-fade-leave-to {
+    transform: none;
+  }
 }
 </style>

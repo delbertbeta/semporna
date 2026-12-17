@@ -53,15 +53,15 @@ test('keeps live photo hover menu reachable with visual spacing', () => {
 
   assert.match(
     toolbarSource,
-    /\.live-photo-control::after\s*{[^}]*\bheight:\s*8px;/s
+    /\.live-photo-control::after\s*{[^}]*\bheight:\s*12px;/s
   );
   assert.match(
     toolbarSource,
-    /\.live-photo-menu\s*{[^}]*\btop:\s*calc\(100% \+ 8px\);/s
+    /\.live-photo-menu\s*{[^}]*\btop:\s*calc\(100% \+ 12px\);/s
   );
 });
 
-test('keeps live photo button highlighted while hovering the menu', () => {
+test('keeps live photo button highlighted while hovering or focusing the menu', () => {
   const toolbarSource = readFileSync(
     resolve(process.cwd(), 'src/components/album-modal-toolbar.vue'),
     'utf8'
@@ -69,11 +69,15 @@ test('keeps live photo button highlighted while hovering the menu', () => {
 
   assert.match(
     toolbarSource,
-    /\.live-photo-control:hover\s+\.button\s*{[^}]*background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.9\);/s
+    /\.live-photo-control:hover\s+\.button\s*{[^}]*background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.94\);/s
+  );
+  assert.match(
+    toolbarSource,
+    /\.live-photo-control:focus-within\s+\.live-photo-menu/
   );
 });
 
-test('animates live photo control visibility at the slider transition speed', () => {
+test('animates live photo control visibility with crisp ease-out timing', () => {
   const toolbarSource = readFileSync(
     resolve(process.cwd(), 'src/components/album-modal-toolbar.vue'),
     'utf8'
@@ -82,6 +86,25 @@ test('animates live photo control visibility at the slider transition speed', ()
   assert.match(toolbarSource, /<transition name="live-photo-control">/);
   assert.match(
     toolbarSource,
-    /\.live-photo-control-enter-active,[\s\S]*?\.live-photo-control-leave-active\s*{[^}]*720ms/s
+    /\.live-photo-control-enter-active\s*{[^}]*200ms var\(--ease-out\)/s
   );
+  assert.match(
+    toolbarSource,
+    /\.live-photo-control-leave-active\s*{[^}]*150ms var\(--ease-out\)/s
+  );
+});
+
+test('uses EXIF-aligned live photo panel with sound switch on desktop and mobile', () => {
+  const panelSource = readFileSync(
+    resolve(process.cwd(), 'src/components/album-live-photo-panel.vue'),
+    'utf8'
+  );
+  const modalSource = readFileSync(
+    resolve(process.cwd(), 'src/components/album-modal.vue'),
+    'utf8'
+  );
+
+  assert.match(panelSource, /role="switch"/);
+  assert.match(panelSource, /rgba\(111,\s*151,\s*95,\s*0\.16\)/);
+  assert.match(modalSource, /<album-live-photo-panel/);
 });
