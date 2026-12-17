@@ -18,3 +18,33 @@ export const getAlbumSliderKey = (album: SliderAlbum) => {
 
   return `album-${album.id}:${photoIds}`;
 };
+
+export const getIndicatorDotScale = (distance: number): number => {
+  const d = Math.abs(distance);
+  if (d === 0) return 1;
+  if (d === 1) return 0.82;
+  if (d === 2) return 0.66;
+  return 0.52;
+};
+
+export const getIndicatorDotOpacity = (distance: number): number => {
+  const d = Math.abs(distance);
+  if (d === 0) return 1;
+  if (d === 1) return 0.65;
+  if (d === 2) return 0.45;
+  return 0.32;
+};
+
+export const resolveScrubSlideIndex = (
+  clientX: number,
+  rectLeft: number,
+  rectWidth: number,
+  total: number
+): number => {
+  if (total <= 1 || rectWidth <= 0) {
+    return 0;
+  }
+
+  const ratio = Math.min(1, Math.max(0, (clientX - rectLeft) / rectWidth));
+  return Math.min(total - 1, Math.floor(ratio * total));
+};

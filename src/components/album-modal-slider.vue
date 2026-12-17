@@ -229,6 +229,25 @@ const slidePrev = () => {
   swiperRef.value?.slidePrev();
 };
 
+const slideTo = (index: number, speed?: number) => {
+  const swiper = swiperRef.value;
+  if (!swiper || !hasMultiplePhotos.value) {
+    return;
+  }
+
+  const maxIndex = (props.album?.photos?.length || 1) - 1;
+  const clampedIndex = Math.max(0, Math.min(maxIndex, index));
+  if (clampedIndex === currentSlideIndex.value) {
+    return;
+  }
+
+  swiper.slideToLoop(clampedIndex, speed);
+};
+
+defineExpose({
+  slideTo,
+});
+
 watch(
   () => props.album?.id,
   () => {

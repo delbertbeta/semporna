@@ -21,6 +21,7 @@
       <div class="mobile-photo-area">
         <album-modal-slider
           v-if="albumDetail?.photos?.length"
+          ref="mobileSliderRef"
           :key="albumSliderKey"
           :album="albumDetail"
           :cover="false"
@@ -92,8 +93,17 @@
           </div>
         </transition>
 
-        <!-- 进度条 -->
-        <div class="mobile-progress-bar">
+        <!-- 进度条（支持按住左右滑动快速切图） -->
+        <div
+          ref="mobileProgressRef"
+          class="mobile-progress-bar"
+          :class="{ scrubbing: isScrubbingProgress }"
+          @pointerdown.stop="handleProgressPointerDown"
+          @pointermove.stop="handleProgressPointerMove"
+          @pointerup.stop="handleProgressPointerEnd"
+          @pointercancel.stop="handleProgressPointerEnd"
+          @click.stop
+        >
           <div
             v-for="(photo, idx) in albumDetail?.photos || []"
             :key="photo.id"
@@ -195,6 +205,7 @@
         />
         <album-modal-slider
           v-if="albumDetail?.photos?.length"
+          ref="desktopSliderRef"
           :key="albumSliderKey"
           :album="albumDetail"
           :live-photo-muted="livePhotoMuted"
@@ -206,6 +217,34 @@
           @image-loading-state="handleImageLoadingState"
           @live-photo-playing-change="handleLivePhotoPlayingChange"
         />
+        <div
+          v-if="(albumDetail?.photos?.length || 0) > 1"
+          v-show="!isHeroOpening"
+          class="desktop-dots-indicator"
+          role="tablist"
+          aria-label="照片切换指示器"
+          @click.stop
+        >
+          <button
+            v-for="(photo, idx) in albumDetail?.photos || []"
+            :key="photo.id"
+            class="desktop-dot-btn"
+            :class="{ active: idx === currentSlideIndexMobile }"
+            type="button"
+            role="tab"
+            :aria-selected="idx === currentSlideIndexMobile"
+            :aria-label="`第 ${idx + 1} 张照片`"
+            @click="handleDesktopDotClick(idx)"
+          >
+            <span
+              class="desktop-dot"
+              :style="{
+                transform: `scale(${getIndicatorDotScale(idx - currentSlideIndexMobile)})`,
+                opacity: getIndicatorDotOpacity(idx - currentSlideIndexMobile),
+              }"
+            />
+          </button>
+        </div>
       </div>
       <div class="info-container">
         <album-modal-info :photo="currentPhoto" :album="displayAlbum" />
@@ -239,7 +278,12 @@ import {
   ALBUM_ROUTE_NAME,
 } from '@/utils/album-route';
 import { ALBUM_MODAL_THEME_COLOR } from '@/utils/browser-theme';
-import { getAlbumSliderKey } from '@/utils/album-slider';
+import {
+  getAlbumSliderKey,
+  getIndicatorDotOpacity,
+  getIndicatorDotScale,
+  resolveScrubSlideIndex,
+} from '@/utils/album-slider';
 import { hasLivePhoto } from '@/utils/live-photo';
 import { hasHdrPhoto } from '@/utils/hdr';
 import { useHdrDisplay } from '@/composables/useHdrDisplay';
@@ -312,10 +356,14 @@ const isExpanded = ref(false);
 const currentSlideIndexMobile = ref(0);
 const showMobileExif = ref(false);
 const isMobilePhotoZoomed = ref(false);
+const isScrubbingProgress = ref(false);
 
 // peek 栏 / info panel 的 swipe ref
 const peekRef = ref<HTMLElement | null>(null);
 const infoPanelRef = ref<HTMLElement | null>(null);
+const mobileProgressRef = ref<HTMLElement | null>(null);
+const mobileSliderRef = ref<{ slideTo: (index: number, speed?: number) => void } | null>(null);
+const desktopSliderRef = ref<{ slideTo: (index: number, speed?: number) => void } | null>(null);
 const mobileInfoIconRef = ref<IconControls | null>(null);
 const mobileCloseIconRef = ref<IconControls | null>(null);
 const mobileBadgesRef = ref<{ closeMenu: () => void } | null>(null);
@@ -387,6 +435,56 @@ const handleLivePhotoPlayingChange = (playing: boolean) => {
 
 const handleMobileZoomStateChange = (zoomed: boolean) => {
   isMobilePhotoZoomed.value = zoomed;
+};
+
+const scrubProgressToClientX = (clientX: number) => {
+  const bar = mobileProgressRef.value;
+  const total = albumDetail.value?.photos?.length || 0;
+  if (!bar || total <= 1) {
+    return;
+  }
+
+  const rect = bar.getBoundingClientRect();
+  const nextIndex = resolveScrubSlideIndex(
+    clientX,
+    rect.left,
+    rect.width,
+    total
+  );
+  if (nextIndex !== currentSlideIndexMobile.value) {
+    mobileSliderRef.value?.slideTo(nextIndex, 160);
+  }
+};
+
+const handleProgressPointerDown = (event: PointerEvent) => {
+  const total = albumDetail.value?.photos?.length || 0;
+  if (total <= 1) {
+    return;
+  }
+
+  isScrubbingProgress.value = true;
+  const target = event.currentTarget as HTMLElement | null;
+  try {
+    target?.setPointerCapture(event.pointerId);
+  } catch {
+    // ignore if synthetic pointer
+  }
+  scrubProgressToClientX(event.clientX);
+};
+
+const handleProgressPointerMove = (event: PointerEvent) => {
+  if (!isScrubbingProgress.value) {
+    return;
+  }
+  scrubProgressToClientX(event.clientX);
+};
+
+const handleProgressPointerEnd = () => {
+  isScrubbingProgress.value = false;
+};
+
+const handleDesktopDotClick = (index: number) => {
+  desktopSliderRef.value?.slideTo(index);
 };
 
 const fetchAlbumDetail = async (id: string) => {
@@ -553,6 +651,53 @@ const handleLivePhotoReplay = () => {
   }
 }
 
+.desktop-dots-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.desktop-dot-btn {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.desktop-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desktop-dot-btn:hover:not(.active) .desktop-dot {
+    opacity: 0.85 !important;
+  }
+}
+
 @safe-area-top: env(safe-area-inset-top, 0px);
 @safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -681,31 +826,44 @@ const handleLivePhotoReplay = () => {
 
 .mobile-progress-bar {
   position: absolute;
-  top: calc(@safe-area-top + 48px);
+  top: calc(@safe-area-top + 38px);
   left: 14px;
   right: 14px;
+  padding: 10px 0;
   z-index: 10;
   display: flex;
+  align-items: center;
   gap: 4px;
+  touch-action: none;
+  cursor: pointer;
   transition:
     opacity 220ms var(--ease-out),
     transform 240ms var(--ease-out);
 }
 
 .mobile-progress-segment {
-  flex: 1;
-  height: 2px;
-  border-radius: 1px;
+  flex: 1 1 0;
+  height: 2.5px;
+  border-radius: 9999px;
   background: rgba(255, 255, 255, 0.24);
   min-width: 6px;
+  transition:
+    flex-grow 240ms var(--ease-out),
+    height 160ms var(--ease-out),
+    background-color 180ms ease;
 
   &.viewed {
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.44);
   }
 
   &.current {
-    background: rgba(255, 255, 255, 0.72);
+    flex-grow: 2.6;
+    background: rgba(255, 255, 255, 0.94);
   }
+}
+
+.mobile-progress-bar.scrubbing .mobile-progress-segment {
+  height: 4px;
 }
 
 .mobile-peek-strip {
