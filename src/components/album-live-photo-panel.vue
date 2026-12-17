@@ -283,7 +283,9 @@ onBeforeUnmount(() => {
 }
 
 .live-replay-btn.is-spinning .replay-svg {
-  animation: replay-spin 420ms var(--ease-out);
+  animation-name: replay-spin;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .live-panel-body {

@@ -45,6 +45,7 @@ const props = defineProps<{
   heroMode?: boolean;
   heroActive?: boolean;
   heroFlipping?: boolean;
+  heroOpening?: boolean;
   heroLeaving?: boolean;
 }>();
 defineEmits<{
@@ -65,7 +66,9 @@ const showLoadingOverlay = computed(
 );
 
 const showBackBox = computed(() =>
-  props.heroMode ? !props.heroFlipping && !props.heroLeaving : !realLoading.value
+  props.heroMode
+    ? !props.heroOpening && !props.heroLeaving
+    : !realLoading.value
 );
 
 const transitionName = computed(() => (props.heroMode ? 'hero-modal' : 'modal'));
@@ -135,6 +138,7 @@ const handleAfterLeave = () => {
         top: 0;
         width: 100%;
         height: 100%;
+        z-index: 100;
         background-color: #f2f2f2;
         transform: rotate(3deg);
         box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.11);
@@ -236,11 +240,18 @@ const handleAfterLeave = () => {
 }
 
 .rotate-enter-active {
-  animation: rotate 260ms var(--ease-out) both;
+  animation-name: rotate;
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
 }
 
 .rotate-leave-active {
-  animation: rotate 200ms var(--ease-out) both reverse;
+  animation-name: rotate;
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+  animation-direction: reverse;
+  animation-fill-mode: both;
 }
 
 @keyframes bounce-in {

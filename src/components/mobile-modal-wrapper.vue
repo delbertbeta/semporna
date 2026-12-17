@@ -1,54 +1,26 @@
 <!-- src/components/mobile-modal-wrapper.vue -->
 <template>
   <transition
-    :name="heroMode ? 'mobile-hero-modal' : 'mobile-modal'"
-    :duration="heroMode ? { enter: 420, leave: 340 } : { enter: 400, leave: 350 }"
+    name="mobile-modal"
+    :duration="{ enter: 280, leave: 220 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <div
-      class="mobile-modal-container"
-      :class="{
-        'hero-flipping': heroMode && heroFlipping,
-        'hero-leaving': heroMode && heroLeaving,
-      }"
-      v-if="visible"
-    >
-      <loading-placeholder v-if="showLoadingOverlay" :loading="realLoading" />
-      <div class="mobile-modal-content">
-        <slot></slot>
-      </div>
+    <div class="mobile-modal-container" v-if="visible">
+      <loading-placeholder :loading="Boolean(loading)" theme="black" />
+      <slot></slot>
     </div>
   </transition>
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { onUnmounted, watch } from 'vue';
 import LoadingPlaceholder from './loading-placeholder.vue';
-import {
-  getInitialModalEntered,
-  getRealModalLoading,
-} from '@/utils/modal-loading';
 
 const props = defineProps<{
   visible: boolean;
   loading?: boolean;
-  heroMode?: boolean;
-  heroActive?: boolean;
-  heroFlipping?: boolean;
-  heroLeaving?: boolean;
 }>();
-
-const entered = ref(getInitialModalEntered(props.visible));
-const realLoading = computed(() =>
-  getRealModalLoading({
-    entered: props.heroMode ? true : entered.value,
-    loading: props.loading,
-  })
-);
-const showLoadingOverlay = computed(
-  () => !(props.heroMode && props.heroActive)
-);
 
 const scrollLockState = {
   locked: false,
@@ -111,28 +83,17 @@ const unlockDocumentScroll = () => {
   scrollLockState.locked = false;
 };
 
-const handleAfterEnter = () => {
-  entered.value = true;
-};
+const handleAfterEnter = () => {};
 
 const handleAfterLeave = () => {
-  entered.value = false;
-  if (!props.heroLeaving) {
-    unlockDocumentScroll();
-  }
+  unlockDocumentScroll();
 };
 
 watch(
-  [() => props.visible, () => props.heroLeaving],
-  ([visible, heroLeaving]) => {
+  () => props.visible,
+  (visible) => {
     if (visible) {
       lockDocumentScroll();
-      return;
-    }
-
-    entered.value = false;
-    if (!heroLeaving) {
-      unlockDocumentScroll();
     }
   },
   {
@@ -153,84 +114,34 @@ onUnmounted(() => {
   background: #212121;
   overflow: hidden;
   overscroll-behavior: contain;
-
-  &.hero-flipping {
-    background: rgba(18, 19, 21, 0.84);
-    transition: background-color 240ms ease;
-
-    .mobile-modal-content {
-      opacity: 0;
-      pointer-events: none;
-    }
-  }
-
-  &.hero-leaving .mobile-modal-content {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
-.mobile-modal-content {
-  width: 100%;
-  height: 100%;
+  will-change: transform, opacity;
 }
 
 .mobile-modal-enter-active {
-  animation: slide-up 0.4s cubic-bezier(0.32, 0.72, 0, 1) both;
+  transition:
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-modal-leave-active {
-  animation: slide-down 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-.mobile-hero-modal-enter-active {
-  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mobile-hero-modal-leave-active {
   transition:
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-
-  &.hero-leaving {
-    transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mobile-hero-modal-enter-from {
+.mobile-modal-enter-from {
   opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.975);
 }
 
-.mobile-hero-modal-leave-to {
+.mobile-modal-leave-to {
   opacity: 0;
-  transform: scale(0.94);
-
-  &.hero-leaving {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes slide-down {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(100%);
-  }
+  transform: translate3d(0, 14px, 0) scale(0.975);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-hero-modal-leave-to {
+  .mobile-modal-enter-from,
+  .mobile-modal-leave-to {
     transform: none;
   }
 }

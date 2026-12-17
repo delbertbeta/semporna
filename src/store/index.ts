@@ -173,11 +173,12 @@ export const useAppStore = defineStore('app', () => {
     if (
       typeof window !== 'undefined' &&
       sourceEl &&
+      window.innerWidth > MOBILE_BREAKPOINT &&
       !prefersReducedMotion()
     ) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const isMobile = vw <= MOBILE_BREAKPOINT;
+      const isMobile = false;
       const rawRect = sourceEl.getBoundingClientRect();
       const stageScale = getCurrentStageScale();
       const sourceRect = unscaleRectFromCenter(rawRect, stageScale, vw, vh);
@@ -298,7 +299,12 @@ export const useAppStore = defineStore('app', () => {
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const isMobile = vw <= MOBILE_BREAKPOINT;
+    if (vw <= MOBILE_BREAKPOINT) {
+      resetHeroState();
+      activeHeroOrigin.value = null;
+      return false;
+    }
+    const isMobile = false;
     const preferredKind =
       activeHeroOrigin.value?.albumId === routeAlbumId
         ? activeHeroOrigin.value.sourceKind

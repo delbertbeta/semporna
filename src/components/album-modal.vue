@@ -4,17 +4,12 @@
     v-if="isMobile"
     :visible="showAlbumModal"
     :loading="loading"
-    hero-mode
-    :hero-active="isHeroTransitionActive"
-    :hero-flipping="heroPhase === 'entering'"
-    :hero-leaving="isHeroLeaving"
   >
     <div
       class="album-modal-mobile"
       :class="{
         'mobile-info-expanded': isExpanded,
         'mobile-photo-zoomed': isMobilePhotoZoomed,
-        'mobile-hero-entering': heroPhase === 'entering',
       }"
       :style="{
         '--mobile-info-panel-height': isExpanded
@@ -32,8 +27,6 @@
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
           :live-photo-play-signal="livePhotoPlaySignal"
-          :hide-image-for-hero="hideActiveImageForHero"
-          :suppress-loading-overlay="isHeroOpening"
           @slideChange="handleSlideChange"
           @image-loading-state="handleImageLoadingState"
           @zoom-state-change="handleMobileZoomStateChange"
@@ -186,6 +179,7 @@
     hero-mode
     :hero-active="isHeroTransitionActive"
     :hero-flipping="heroPhase === 'entering'"
+    :hero-opening="isHeroOpening"
     :hero-leaving="isHeroLeaving"
     size="large"
   >
