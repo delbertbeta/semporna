@@ -4,7 +4,6 @@
     v-if="isMobile"
     :visible="showAlbumModal"
     :loading="loading"
-    :origin="mobileModalOrigin"
   >
     <div
       class="album-modal-mobile"
@@ -257,7 +256,6 @@ const {
   activeHeroOrigin,
   isHeroOpening,
   isHeroLeaving,
-  mobileModalOrigin,
 } = storeToRefs(store);
 const route = useRoute();
 

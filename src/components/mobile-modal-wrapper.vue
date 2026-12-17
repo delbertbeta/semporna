@@ -2,15 +2,11 @@
 <template>
   <transition
     name="mobile-modal"
-    :duration="{ enter: 360, leave: 260 }"
+    :duration="{ enter: 400, leave: 320 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <div
-      class="mobile-modal-container"
-      :style="originStyle"
-      v-if="visible"
-    >
+    <div class="mobile-modal-container" v-if="visible">
       <loading-placeholder :loading="Boolean(loading)" theme="black" />
       <slot></slot>
     </div>
@@ -18,24 +14,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, watch } from 'vue';
+import { onUnmounted, watch } from 'vue';
 import LoadingPlaceholder from './loading-placeholder.vue';
 
 const props = defineProps<{
   visible: boolean;
   loading?: boolean;
-  origin?: { x: number; y: number } | null;
 }>();
-
-const originStyle = computed(() => {
-  if (!props.origin) {
-    return { transformOrigin: 'center center' };
-  }
-
-  return {
-    transformOrigin: `${props.origin.x}px ${props.origin.y}px`,
-  };
-});
 
 const scrollLockState = {
   locked: false,
@@ -133,35 +118,32 @@ onUnmounted(() => {
   background: #212121;
   overflow: hidden;
   overscroll-behavior: contain;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .mobile-modal-enter-active {
-  transition:
-    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .mobile-modal-leave-active {
-  transition:
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.mobile-modal-enter-from {
-  opacity: 0;
-  transform: scale(0.76);
-}
-
+.mobile-modal-enter-from,
 .mobile-modal-leave-to {
-  opacity: 0;
-  transform: scale(0.78);
+  transform: translate3d(0, 100%, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobile-modal-enter-active,
+  .mobile-modal-leave-active {
+    transition: opacity 200ms ease;
+  }
+
   .mobile-modal-enter-from,
   .mobile-modal-leave-to {
     transform: none;
+    opacity: 0;
   }
 }
 </style>
