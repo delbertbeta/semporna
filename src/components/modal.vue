@@ -71,7 +71,7 @@ const showBackBox = computed(() =>
 const transitionName = computed(() => (props.heroMode ? 'hero-modal' : 'modal'));
 
 const transitionDuration = computed(() =>
-  props.heroMode ? { enter: 640, leave: 440 } : { enter: 450, leave: 400 }
+  props.heroMode ? { enter: 480, leave: 380 } : { enter: 450, leave: 400 }
 );
 
 const handleAfterEnter = () => {
@@ -191,19 +191,19 @@ const handleAfterLeave = () => {
 
 .hero-modal-enter-active {
   .modal-mask {
-    transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   &:not(.hero-flipping) .card-block {
     transition:
-      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
 .hero-modal-leave-active {
   .modal-mask {
-    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   &:not(.hero-leaving) .card-block {

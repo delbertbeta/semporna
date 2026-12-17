@@ -220,7 +220,7 @@ export const useAppStore = defineStore('app', () => {
           title: '',
           description: '',
           metrics,
-          duration: isMobile ? 560 : 640,
+          duration: isMobile ? 420 : 480,
         };
       } else {
         activeHeroOrigin.value = null;
@@ -362,7 +362,7 @@ export const useAppStore = defineStore('app', () => {
       title: snapshot?.title || '',
       description: snapshot?.description || '',
       metrics,
-      duration: isMobile ? 460 : 520,
+      duration: isMobile ? 360 : 400,
     };
 
     return true;

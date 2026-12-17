@@ -2,7 +2,7 @@
 <template>
   <transition
     :name="heroMode ? 'mobile-hero-modal' : 'mobile-modal'"
-    :duration="heroMode ? { enter: 560, leave: 400 } : { enter: 400, leave: 350 }"
+    :duration="heroMode ? { enter: 420, leave: 340 } : { enter: 400, leave: 350 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
@@ -184,16 +184,16 @@ onUnmounted(() => {
 }
 
 .mobile-hero-modal-enter-active {
-  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-hero-modal-leave-active {
   transition:
-    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 
   &.hero-leaving {
-    transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
