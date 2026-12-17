@@ -134,6 +134,7 @@ export const useAppStore = defineStore('app', () => {
   const heroFlight = ref<HeroFlightPayload | null>(null);
   const hiddenSourceKey = ref<string | null>(null);
   const modalImageReady = ref(false);
+  const mobileModalOrigin = ref<{ x: number; y: number } | null>(null);
   let flightToken = 0;
 
   const isAnyModalOpen = computed(() => (
@@ -173,9 +174,27 @@ export const useAppStore = defineStore('app', () => {
     if (
       typeof window !== 'undefined' &&
       sourceEl &&
+      window.innerWidth <= MOBILE_BREAKPOINT &&
+      !prefersReducedMotion()
+    ) {
+      const rect = sourceEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        mobileModalOrigin.value = {
+          x: Math.round(rect.left + rect.width / 2),
+          y: Math.round(rect.top + rect.height / 2),
+        };
+      } else {
+        mobileModalOrigin.value = null;
+      }
+      activeHeroOrigin.value = null;
+      resetHeroState();
+    } else if (
+      typeof window !== 'undefined' &&
+      sourceEl &&
       window.innerWidth > MOBILE_BREAKPOINT &&
       !prefersReducedMotion()
     ) {
+      mobileModalOrigin.value = null;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const isMobile = false;
@@ -228,6 +247,7 @@ export const useAppStore = defineStore('app', () => {
         resetHeroState();
       }
     } else {
+      mobileModalOrigin.value = null;
       activeHeroOrigin.value = null;
       resetHeroState();
     }
@@ -409,6 +429,7 @@ export const useAppStore = defineStore('app', () => {
     isHeroOpening,
     isHeroLeaving,
     isStagePushedBack,
+    mobileModalOrigin,
     openAlbumModal,
     closeAlbumModal,
     syncHeroBackContent,

@@ -2,11 +2,15 @@
 <template>
   <transition
     name="mobile-modal"
-    :duration="{ enter: 280, leave: 220 }"
+    :duration="{ enter: 360, leave: 260 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <div class="mobile-modal-container" v-if="visible">
+    <div
+      class="mobile-modal-container"
+      :style="originStyle"
+      v-if="visible"
+    >
       <loading-placeholder :loading="Boolean(loading)" theme="black" />
       <slot></slot>
     </div>
@@ -14,13 +18,24 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, watch } from 'vue';
+import { computed, onUnmounted, watch } from 'vue';
 import LoadingPlaceholder from './loading-placeholder.vue';
 
 const props = defineProps<{
   visible: boolean;
   loading?: boolean;
+  origin?: { x: number; y: number } | null;
 }>();
+
+const originStyle = computed(() => {
+  if (!props.origin) {
+    return { transformOrigin: 'center center' };
+  }
+
+  return {
+    transformOrigin: `${props.origin.x}px ${props.origin.y}px`,
+  };
+});
 
 const scrollLockState = {
   locked: false,
@@ -123,24 +138,24 @@ onUnmounted(() => {
 
 .mobile-modal-enter-active {
   transition:
-    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-modal-leave-active {
   transition:
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-modal-enter-from {
   opacity: 0;
-  transform: translate3d(0, 20px, 0) scale(0.975);
+  transform: scale(0.76);
 }
 
 .mobile-modal-leave-to {
   opacity: 0;
-  transform: translate3d(0, 14px, 0) scale(0.975);
+  transform: scale(0.78);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@
     v-if="isMobile"
     :visible="showAlbumModal"
     :loading="loading"
+    :origin="mobileModalOrigin"
   >
     <div
       class="album-modal-mobile"
@@ -35,21 +36,22 @@
 
         <!-- 顶部栏 -->
         <div class="mobile-top-bar">
-          <span class="mobile-top-location">
-            {{ displayAlbum?.mainArea }}
-            <template v-if="displayAlbum?.subArea">
-              · {{ displayAlbum.subArea }}
-            </template>
-            <template v-if="displayAlbum?.date">
-              ·
+          <div class="mobile-top-meta">
+            <div class="mobile-top-location">
+              {{ displayAlbum?.mainArea }}
+              <template v-if="displayAlbum?.subArea">
+                · {{ displayAlbum.subArea }}
+              </template>
+            </div>
+            <div v-if="displayAlbum?.date" class="mobile-top-date">
               {{
                 new Date(displayAlbum.date).toLocaleDateString('zh-CN', {
                   year: 'numeric',
                   month: '2-digit',
                 })
               }}
-            </template>
-          </span>
+            </div>
+          </div>
           <div class="mobile-top-actions">
             <button
               class="mobile-info-btn"
@@ -104,116 +106,23 @@
           />
         </div>
 
-        <!-- 点击外部关闭实况二级菜单 -->
-        <div
-          v-if="showMobileLivePanel && isCurrentPhotoLivePhoto"
-          class="mobile-live-backdrop"
-          @click="closeMobileLivePanel"
-        />
-
         <!-- 照片左上角：实况胶囊 + HDR 角标 -->
-        <div
+        <album-media-badges
           v-show="!isImageLoading"
-          class="mobile-media-badges"
-          @click.stop
-        >
-          <div v-if="isCurrentPhotoLivePhoto" class="mobile-live-control">
-            <div
-              class="mobile-live-pill"
-              :class="{
-                playing: isLivePhotoPlaying,
-                open: showMobileLivePanel,
-              }"
-            >
-              <button
-                class="mobile-live-replay-trigger"
-                type="button"
-                aria-label="重播实况照片"
-                @click.stop="handleLivePhotoReplay"
-              >
-                <live-photo-icon :size="14" :playing="isLivePhotoPlaying" />
-                <span>实况</span>
-              </button>
-              <button
-                class="mobile-live-menu-trigger"
-                type="button"
-                aria-label="实况照片设置"
-                :aria-expanded="showMobileLivePanel"
-                @click.stop="toggleMobileLivePanel"
-              >
-                <ChevronDownIcon
-                  :size="13"
-                  class="mobile-live-chevron"
-                  :class="{ open: showMobileLivePanel }"
-                />
-              </button>
-            </div>
-
-            <transition name="mobile-live-menu">
-              <div v-if="showMobileLivePanel" class="mobile-live-dropdown">
-                <button
-                  class="mobile-live-option"
-                  :class="{ selected: !livePhotoMuted }"
-                  type="button"
-                  role="menuitemcheckbox"
-                  :aria-checked="!livePhotoMuted"
-                  @click.stop="toggleMobileLiveSound"
-                >
-                  <span class="mobile-live-option-left">
-                    <Volume2Icon
-                      v-if="!livePhotoMuted"
-                      ref="mobileSoundOnRef"
-                      :size="15"
-                    />
-                    <VolumeXIcon
-                      v-else
-                      ref="mobileSoundOffRef"
-                      :size="15"
-                    />
-                    <span>声音</span>
-                  </span>
-                  <span class="mobile-live-check">
-                    <CheckIcon
-                      v-if="!livePhotoMuted"
-                      ref="mobileSoundCheckRef"
-                      :size="14"
-                    />
-                  </span>
-                </button>
-                <button
-                  class="mobile-live-option"
-                  :class="{ selected: livePhotoAutoplay }"
-                  type="button"
-                  role="menuitemcheckbox"
-                  :aria-checked="livePhotoAutoplay"
-                  @click.stop="toggleMobileLiveAutoplay"
-                >
-                  <span class="mobile-live-option-left">
-                    <CirclePlayIcon ref="mobileAutoplayIconRef" :size="15" />
-                    <span>自动播放</span>
-                  </span>
-                  <span class="mobile-live-check">
-                    <CheckIcon
-                      v-if="livePhotoAutoplay"
-                      ref="mobileAutoplayCheckRef"
-                      :size="14"
-                    />
-                  </span>
-                </button>
-              </div>
-            </transition>
-          </div>
-
-          <transition name="hdr-badge-fade">
-            <span
-              v-if="showHdrBadge"
-              class="hdr-badge mobile-hdr-badge"
-              aria-label="HDR 照片"
-            >
-              HDR
-            </span>
-          </transition>
-        </div>
+          ref="mobileBadgesRef"
+          mobile
+          hdr-badge-class="mobile-hdr-badge"
+          :photo-key="currentPhoto?.id"
+          :is-live-photo="isCurrentPhotoLivePhoto"
+          :live-photo-muted="livePhotoMuted"
+          :live-photo-autoplay="livePhotoAutoplay"
+          :live-photo-playing="isLivePhotoPlaying"
+          :show-hdr="showHdrBadge"
+          @live-photo-replay="handleLivePhotoReplay"
+          @update:live-photo-muted="livePhotoMuted = $event"
+          @update:live-photo-autoplay="livePhotoAutoplay = $event"
+          @menu-open-change="handleMobileLiveMenuChange"
+        />
       </div>
 
       <!-- Peek 栏（沉浸状态时显示，展开后隐藏） -->
@@ -266,26 +175,24 @@
   >
     <div class="album-modal">
       <div class="image-container">
-        <transition name="hdr-badge-fade">
-          <span
-            v-if="showHdrBadge"
-            v-show="!isImageLoading && !isHeroOpening"
-            class="hdr-badge desktop-hdr-badge"
-            aria-label="HDR 照片"
-          >
-            HDR
-          </span>
-        </transition>
-        <album-modal-toolbar
+        <album-media-badges
           v-show="!isImageLoading && !isHeroOpening"
-          :photo="currentPhoto"
+          ref="desktopBadgesRef"
+          hdr-badge-class="desktop-hdr-badge"
+          :photo-key="currentPhoto?.id"
+          :is-live-photo="isCurrentPhotoLivePhoto"
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
           :live-photo-playing="isLivePhotoPlaying"
-          @full-screen-click="handleFullScreenClick"
+          :show-hdr="showHdrBadge"
           @live-photo-replay="handleLivePhotoReplay"
           @update:live-photo-muted="livePhotoMuted = $event"
           @update:live-photo-autoplay="livePhotoAutoplay = $event"
+        />
+        <album-modal-toolbar
+          v-show="!isImageLoading && !isHeroOpening"
+          :photo="currentPhoto"
+          @full-screen-click="handleFullScreenClick"
         />
         <album-modal-slider
           v-if="albumDetail?.photos?.length"
@@ -317,24 +224,16 @@ import AlbumModalToolbar from './album-modal-toolbar.vue';
 import AlbumModalInfo from './album-modal-info.vue';
 import AlbumModalSlider from './album-modal-slider.vue';
 import AlbumExifPanel from './album-exif-panel.vue';
-import LivePhotoIcon from './live-photo-icon.vue';
+import AlbumMediaBadges from './album-media-badges.vue';
 import fullScreenViewer from './full-screen-viewer.vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { getAlbumById } from '@/request';
 import { AlbumRes } from '@/typings';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 import { useSwipe } from '@vueuse/core';
 import { useRoute } from 'vue-router';
 import type { IconControls } from '@animateicons/vue';
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  CirclePlayIcon,
-  InfoIcon,
-  Volume2Icon,
-  VolumeXIcon,
-  XIcon,
-} from '@animateicons/vue/lucide';
+import { InfoIcon, XIcon } from '@animateicons/vue/lucide';
 import MobileModalWrapper from './mobile-modal-wrapper.vue';
 import { useThemeColor } from '@/composables/useThemeColor';
 import {
@@ -358,6 +257,7 @@ const {
   activeHeroOrigin,
   isHeroOpening,
   isHeroLeaving,
+  mobileModalOrigin,
 } = storeToRefs(store);
 const route = useRoute();
 
@@ -413,7 +313,6 @@ const showHdrBadge = computed(
 const isExpanded = ref(false);
 const currentSlideIndexMobile = ref(0);
 const showMobileExif = ref(false);
-const showMobileLivePanel = ref(false);
 const isMobilePhotoZoomed = ref(false);
 
 // peek 栏 / info panel 的 swipe ref
@@ -421,11 +320,8 @@ const peekRef = ref<HTMLElement | null>(null);
 const infoPanelRef = ref<HTMLElement | null>(null);
 const mobileInfoIconRef = ref<IconControls | null>(null);
 const mobileCloseIconRef = ref<IconControls | null>(null);
-const mobileSoundOnRef = ref<IconControls | null>(null);
-const mobileSoundOffRef = ref<IconControls | null>(null);
-const mobileSoundCheckRef = ref<IconControls | null>(null);
-const mobileAutoplayIconRef = ref<IconControls | null>(null);
-const mobileAutoplayCheckRef = ref<IconControls | null>(null);
+const mobileBadgesRef = ref<{ closeMenu: () => void } | null>(null);
+const desktopBadgesRef = ref<{ closeMenu: () => void } | null>(null);
 
 useThemeColor(
   ALBUM_MODAL_THEME_COLOR,
@@ -462,7 +358,8 @@ const handleImageLoadingState = (loadingState: boolean) => {
 const handleSlideChange = (photo: AlbumRes['photos'][0]) => {
   currentPhoto.value = photo;
   showMobileExif.value = false;
-  showMobileLivePanel.value = false;
+  mobileBadgesRef.value?.closeMenu();
+  desktopBadgesRef.value?.closeMenu();
   isLivePhotoPlaying.value = false;
   isMobilePhotoZoomed.value = false;
   const idx = albumDetail.value?.photos?.findIndex((p) => p.id === photo.id);
@@ -476,36 +373,13 @@ const closeMobileExif = () => {
 };
 
 const toggleMobileExif = () => {
-  showMobileLivePanel.value = false;
+  mobileBadgesRef.value?.closeMenu();
   showMobileExif.value = !showMobileExif.value;
 };
 
-const closeMobileLivePanel = () => {
-  showMobileLivePanel.value = false;
-};
-
-const toggleMobileLivePanel = () => {
-  showMobileExif.value = false;
-  showMobileLivePanel.value = !showMobileLivePanel.value;
-};
-
-const toggleMobileLiveSound = async () => {
-  livePhotoMuted.value = !livePhotoMuted.value;
-  await nextTick();
-  if (!livePhotoMuted.value) {
-    mobileSoundOnRef.value?.startAnimation();
-    mobileSoundCheckRef.value?.startAnimation();
-  } else {
-    mobileSoundOffRef.value?.startAnimation();
-  }
-};
-
-const toggleMobileLiveAutoplay = async () => {
-  livePhotoAutoplay.value = !livePhotoAutoplay.value;
-  await nextTick();
-  mobileAutoplayIconRef.value?.startAnimation();
-  if (livePhotoAutoplay.value) {
-    mobileAutoplayCheckRef.value?.startAnimation();
+const handleMobileLiveMenuChange = (open: boolean) => {
+  if (open) {
+    showMobileExif.value = false;
   }
 };
 
@@ -584,7 +458,8 @@ watch(
     currentSlideIndexMobile.value = 0;
     isExpanded.value = false;
     showMobileExif.value = false;
-    showMobileLivePanel.value = false;
+    mobileBadgesRef.value?.closeMenu();
+    desktopBadgesRef.value?.closeMenu();
     isLivePhotoPlaying.value = false;
     isMobilePhotoZoomed.value = false;
     currentPhoto.value = null;
@@ -629,7 +504,8 @@ const handleCloseModal = () => {
   const snapshot = buildCloseSnapshot();
   isExpanded.value = false;
   showMobileExif.value = false;
-  showMobileLivePanel.value = false;
+  mobileBadgesRef.value?.closeMenu();
+  desktopBadgesRef.value?.closeMenu();
   isLivePhotoPlaying.value = false;
   isMobilePhotoZoomed.value = false;
   void closeAlbumModal(snapshot);
@@ -679,54 +555,6 @@ const handleLivePhotoReplay = () => {
   }
 }
 
-.hdr-badge {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-}
-
-.desktop-hdr-badge {
-  left: 24px;
-  top: 24px;
-  z-index: 2;
-}
-
-.mobile-hdr-badge {
-  position: static;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-}
-
-.hdr-badge-fade-enter-active,
-.hdr-badge-fade-leave-active {
-  transition: opacity 180ms var(--ease-out);
-}
-
-.hdr-badge-fade-enter-from,
-.hdr-badge-fade-leave-to {
-  opacity: 0;
-}
-
 @safe-area-top: env(safe-area-inset-top, 0px);
 @safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -765,34 +593,40 @@ const handleLivePhotoReplay = () => {
     transform 240ms var(--ease-out);
 }
 
-.mobile-hero-entering {
-  .mobile-top-bar,
-  .mobile-progress-bar {
-    opacity: 0;
-    transform: translateY(-6px);
-    transition: none;
-  }
-
-  .mobile-peek-strip {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: none;
-  }
-}
-
-.mobile-top-actions {
+.mobile-top-meta {
+  min-width: 0;
+  flex: 1;
+  margin-right: 16px;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
 }
 
 .mobile-top-location {
-  display: inline-flex;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-top-date {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: rgba(255, 255, 255, 0.56);
+  letter-spacing: 0.05em;
+}
+
+.mobile-top-actions {
+  flex-shrink: 0;
+  display: flex;
   align-items: center;
-  font-size: 11px;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.85);
-  letter-spacing: 0.5px;
+  gap: 8px;
 }
 
 .mobile-info-btn,
@@ -858,167 +692,6 @@ const handleLivePhotoReplay = () => {
   transition:
     opacity 220ms var(--ease-out),
     transform 240ms var(--ease-out);
-}
-
-.mobile-live-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-}
-
-.mobile-media-badges {
-  position: absolute;
-  top: calc(@safe-area-top + 60px);
-  left: 14px;
-  z-index: 11;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mobile-live-control {
-  position: relative;
-}
-
-.mobile-live-pill {
-  height: 26px;
-  border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  color: rgba(255, 255, 255, 0.92);
-  display: inline-flex;
-  align-items: center;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease;
-
-  &.open,
-  &.playing {
-    background: rgba(0, 0, 0, 0.4);
-    border-color: rgba(255, 255, 255, 0.22);
-  }
-}
-
-.mobile-live-replay-trigger,
-.mobile-live-menu-trigger {
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: inherit;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 140ms var(--ease-out);
-
-  &:active {
-    transform: scale(0.92);
-  }
-}
-
-.mobile-live-replay-trigger {
-  padding: 0 4px 0 8px;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-}
-
-.mobile-live-menu-trigger {
-  padding: 0 7px 0 2px;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.mobile-live-chevron {
-  transition: transform 200ms var(--ease-out);
-
-  &.open {
-    transform: rotate(180deg);
-  }
-}
-
-.mobile-live-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  min-width: 146px;
-  padding: 5px;
-  border-radius: 12px;
-  background: rgba(24, 24, 26, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
-  transform-origin: top left;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.mobile-live-option {
-  width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    transform 120ms var(--ease-out);
-
-  &:active {
-    background: rgba(255, 255, 255, 0.12);
-    transform: scale(0.97);
-  }
-
-  &.selected {
-    color: #fff;
-  }
-}
-
-.mobile-live-option-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mobile-live-check {
-  width: 16px;
-  height: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #9ed48d;
-}
-
-.mobile-live-menu-enter-active {
-  transition:
-    opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
-}
-
-.mobile-live-menu-leave-active {
-  transition:
-    opacity 130ms var(--ease-out),
-    transform 130ms var(--ease-out);
-}
-
-.mobile-live-menu-enter-from,
-.mobile-live-menu-leave-to {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.92);
 }
 
 .mobile-progress-segment {
