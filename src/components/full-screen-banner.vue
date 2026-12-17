@@ -50,22 +50,12 @@
         </div>
       </template>
     </swiper>
-    <button
-      class="left-arrow"
-      type="button"
-      aria-label="上一张精选"
-      @click="slidePrev"
-    >
+    <div class="left-arrow" @click="slidePrev">
       <svg-icon name="left" :width="16" :height="16" class="arrow-icon" />
-    </button>
-    <button
-      class="right-arrow"
-      type="button"
-      aria-label="下一张精选"
-      @click="slideNext"
-    >
+    </div>
+    <div class="right-arrow" @click="slideNext">
       <svg-icon name="right" :width="16" :height="16" class="arrow-icon" />
-    </button>
+    </div>
     <div class="scroll-down">
       <div class="scroll-down-icon" />
     </div>
@@ -171,8 +161,7 @@ const onAutoplayTimeLeft = throttle(
     if (!progressBar.value) {
       return;
     }
-    const progress = Math.max(0, Math.min(1, 1 - percentage));
-    progressBar.value.style.transform = `scaleX(${progress})`;
+    progressBar.value.style.width = `${(1 - percentage) * 100}%`;
   },
   100,
   { trailing: true, leading: true }
@@ -338,9 +327,6 @@ onUnmounted(() => {
 .right-arrow {
   left: 378px;
   top: 50%;
-  transform: translateY(-50%);
-  border: 0;
-  padding: 0;
   border-radius: 50%;
   position: absolute;
   height: 32px;
@@ -348,15 +334,15 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(16px);
+  background-color: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(32px);
   cursor: pointer;
   transition:
     background-color 160ms ease,
-    transform 150ms var(--ease-out);
+    transform 140ms var(--ease-out);
 
   &:active {
-    transform: translateY(-50%) scale(0.92);
+    transform: scale(0.92);
   }
 
   .arrow-icon {
@@ -372,7 +358,7 @@ onUnmounted(() => {
 @media (hover: hover) and (pointer: fine) {
   .left-arrow:hover,
   .right-arrow:hover {
-    background-color: rgba(0, 0, 0, 0.9);
+    background-color: rgba(0, 0, 0, 0.92);
   }
 
   .left-arrow:hover .arrow-icon {
@@ -405,22 +391,9 @@ onUnmounted(() => {
   left: 0;
   top: 0;
   height: 100%;
-  width: 100%;
-  transform-origin: left center;
-  transform: scaleX(0);
+  width: 0%;
   background-color: rgba(0, 0, 0, 0.3);
-  transition: transform 100ms linear;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scroll-down .scroll-down-icon {
-    animation: none;
-  }
-
-  .left-arrow:hover .arrow-icon,
-  .right-arrow:hover .arrow-icon {
-    transform: none;
-  }
+  transition: width 0.1s ease;
 }
 
 @media (max-width: 768px) {

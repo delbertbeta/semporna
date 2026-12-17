@@ -180,13 +180,7 @@ watch([activeYear, activeMonth], async () => {
   cursor: pointer;
   white-space: nowrap;
   font-weight: bold;
-  transition:
-    color 180ms ease,
-    transform 140ms var(--ease-out);
-
-  &:active {
-    transform: scale(0.95);
-  }
+  transition: color 0.2s ease;
 }
 
 .year-tab {
@@ -211,9 +205,7 @@ watch([activeYear, activeMonth], async () => {
 
 .month-slide-enter-active,
 .month-slide-leave-active {
-  transition:
-    opacity 200ms var(--ease-out),
-    max-height 220ms var(--ease-out);
+  transition: all 0.25s ease;
 }
 
 .month-slide-enter-from,

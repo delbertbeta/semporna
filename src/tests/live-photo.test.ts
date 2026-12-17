@@ -77,7 +77,7 @@ test('keeps live photo button highlighted while hovering or focusing the menu', 
   );
 });
 
-test('animates live photo control visibility with crisp ease-out timing', () => {
+test('animates live photo control visibility at the slider transition speed', () => {
   const toolbarSource = readFileSync(
     resolve(process.cwd(), 'src/components/album-modal-toolbar.vue'),
     'utf8'
@@ -86,11 +86,7 @@ test('animates live photo control visibility with crisp ease-out timing', () => 
   assert.match(toolbarSource, /<transition name="live-photo-control">/);
   assert.match(
     toolbarSource,
-    /\.live-photo-control-enter-active\s*{[^}]*200ms var\(--ease-out\)/s
-  );
-  assert.match(
-    toolbarSource,
-    /\.live-photo-control-leave-active\s*{[^}]*150ms var\(--ease-out\)/s
+    /\.live-photo-control-enter-active,[\s\S]*?\.live-photo-control-leave-active\s*{[^}]*720ms/s
   );
 });
 

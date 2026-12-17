@@ -2,7 +2,7 @@
   <transition
     name="modal"
     type="animation"
-    :duration="{ enter: 320, leave: 220 }"
+    :duration="{ enter: 450, leave: 400 }"
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
@@ -133,19 +133,19 @@ const handleAfterLeave = () => {
 .modal-enter-active,
 .modal-leave-active {
   .modal-mask {
-    transition: opacity 240ms var(--ease-out);
+    transition: opacity 0.3s ease-in-out;
   }
 }
 
 .modal-enter-active {
   .card-block {
-    animation: modal-in 320ms var(--ease-out) both;
+    animation: bounce-in 0.45s cubic-bezier(0.58, -0.01, 0.24, 1.3) both;
   }
 }
 
 .modal-leave-active {
   .card-block {
-    animation: modal-out 200ms var(--ease-out) both;
+    animation: bounce-out 0.3s cubic-bezier(0.42, 0, 1, 0.31) both;
   }
 }
 
@@ -157,34 +157,34 @@ const handleAfterLeave = () => {
 }
 
 .rotate-enter-active {
-  animation: rotate 260ms var(--ease-out) both;
+  animation: rotate 0.3s ease-in-out both;
 }
 
 .rotate-leave-active {
-  animation: rotate 200ms var(--ease-out) both reverse;
+  animation: rotate 0.3s ease-in-out both reverse;
 }
 
-@keyframes modal-in {
+@keyframes bounce-in {
   0% {
     opacity: 0;
-    transform: translateY(20px) scale(0.96);
+    transform: translateY(60%);
   }
 
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
-@keyframes modal-out {
+@keyframes bounce-out {
   0% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 
   100% {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translateY(20%);
   }
 }
 
@@ -195,39 +195,6 @@ const handleAfterLeave = () => {
 
   100% {
     transform: rotate(3deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-enter-active .card-block {
-    animation: modal-fade-in 200ms ease both;
-  }
-
-  .modal-leave-active .card-block {
-    animation: modal-fade-out 160ms ease both;
-  }
-
-  .rotate-enter-active,
-  .rotate-leave-active {
-    animation: none;
-  }
-}
-
-@keyframes modal-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes modal-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
   }
 }
 </style>

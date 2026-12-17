@@ -258,28 +258,23 @@ const isLivePhoto = computed(() => hasLivePhoto(props.photo));
   transform: translateY(0) scale(1);
 }
 
-.live-photo-control-enter-active {
-  transition:
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
-}
-
+.live-photo-control-enter-active,
 .live-photo-control-leave-active {
   transition:
-    opacity 150ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    opacity 720ms cubic-bezier(0.76, 0.09, 0.215, 1),
+    transform 720ms cubic-bezier(0.76, 0.09, 0.215, 1);
 }
 
 .live-photo-control-enter-from,
 .live-photo-control-leave-to {
   opacity: 0;
-  transform: translateY(-4px) scale(0.95);
+  transform: translateY(-4px);
 }
 
 .live-photo-control-enter-to,
 .live-photo-control-leave-from {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(0);
 }
 
 @media (hover: hover) and (pointer: fine) {

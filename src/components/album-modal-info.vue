@@ -87,38 +87,14 @@ defineProps<{
   overflow-y: auto;
 }
 
-.fade-enter-active {
-  transition:
-    opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out),
-    filter 180ms var(--ease-out);
-}
-
+.fade-enter-active,
 .fade-leave-active {
-  transition:
-    opacity 120ms var(--ease-out),
-    transform 120ms var(--ease-out),
-    filter 120ms var(--ease-out);
+  transition: opacity 0.3s ease;
 }
 
-.fade-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
-  filter: blur(2px);
-}
-
+.fade-enter-from,
 .fade-leave-to {
   opacity: 0;
-  transform: translateY(-3px);
-  filter: blur(2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fade-enter-from,
-  .fade-leave-to {
-    transform: none;
-    filter: none;
-  }
 }
 
 .info-text-title {

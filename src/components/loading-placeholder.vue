@@ -69,33 +69,11 @@ withDefaults(
   position: absolute;
   border-radius: 50px;
   box-shadow: 0 0 0 3px inset var(--loader-shadow-color);
-  animation: l4 1.8s infinite;
+  animation: l4 2.5s infinite;
 }
 
 .loader:after {
-  animation-delay: -0.9s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loader:before,
-  .loader:after {
-    animation: loader-pulse 1.4s ease-in-out infinite;
-    inset: 14px;
-  }
-
-  .loader:after {
-    display: none;
-  }
-}
-
-@keyframes loader-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.9;
-  }
+  animation-delay: -1.25s;
 }
 
 @keyframes l4 {

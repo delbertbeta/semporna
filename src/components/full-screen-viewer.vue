@@ -1,32 +1,27 @@
 <template>
-  <teleport to="body">
-    <Transition name="fullscreen-fade">
+  <Transition>
+    <teleport to="body" v-if="image">
       <div
-        v-if="image"
         class="fullscreen-viewer-container fixed w-full h-full top-0 left-0 backdrop-blur cursor-zoom-out"
         @click="onClose"
       >
-        <button
+        <div
           class="absolute right-10 top-10 rounded-full size-12 close-button flex justify-center items-center"
-          type="button"
-          aria-label="关闭全屏预览"
-          @click.stop="onClose"
         >
-          <x-mark-icon class="size-7 text-white close-svg" />
-        </button>
+          <x-mark-icon class="size-8 text-white close-svg" />
+        </div>
         <img
-          class="fullscreen-viewer-image object-contain"
-          :class="{ 'is-expanded': isExpanded }"
+          class="absolute transition-all duration-300 object-contain"
           :src="imageSrc"
-          :style="imageTransformStyle"
+          :style="overrideImageStyle ?? initialImageStyleProps"
         />
       </div>
-    </Transition>
-  </teleport>
+    </teleport>
+  </Transition>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { XMarkIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps<{
@@ -34,134 +29,95 @@ const props = defineProps<{
   onClose: () => void;
 }>();
 
-const isExpanded = ref(false);
-const initialTransform = ref('translate3d(0, 0, 0) scale(0.95)');
-let raf1 = 0;
-let raf2 = 0;
+const imageSrc = computed(() => {
+  return props.image?.src;
+});
 
-const imageSrc = computed(() => props.image?.src);
+const imageRect = computed(() => {
+  const rect = props.image?.getBoundingClientRect();
+  if (!rect) {
+    return {};
+  }
+  return { x: rect.x, y: rect.y, height: rect.height, width: rect.width };
+});
 
-const computeFlipTransform = (img: HTMLImageElement) => {
-  if (
-    typeof window === 'undefined' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    return 'translate3d(0, 0, 0) scale(1)';
+const originImageRect = computed(() => {
+  if (!props.image) {
+    return {};
+  }
+  return {
+    height: props.image.naturalHeight,
+    width: props.image.naturalWidth,
+  };
+});
+
+const initialImageStyleProps = computed(() => {
+  const imageContainerRect = imageRect.value;
+  const innerOriginImageRect = originImageRect.value;
+
+  if (!imageContainerRect.height || !innerOriginImageRect.height) {
+    return;
   }
 
-  const rect = img.getBoundingClientRect();
-  const naturalWidth = img.naturalWidth;
-  const naturalHeight = img.naturalHeight;
+  const originImageRatio =
+    innerOriginImageRect.width / innerOriginImageRect.height;
+  const imageContainerRatio =
+    imageContainerRect.width / imageContainerRect.height;
 
-  if (!rect.width || !rect.height || !naturalWidth || !naturalHeight) {
-    return 'translate3d(0, 0, 0) scale(0.95)';
+  if (originImageRatio > imageContainerRatio) {
+    const height = imageContainerRect.width / originImageRatio;
+    return {
+      height: height + 'px',
+      width: imageContainerRect.width + 'px',
+      left: imageContainerRect.x + 'px',
+      top:
+        imageContainerRect.y + (imageContainerRect.height - height) / 2 + 'px',
+    };
+  } else {
+    const width = imageContainerRect.height * originImageRatio;
+    return {
+      height: imageContainerRect.height + 'px',
+      width: width + 'px',
+      left:
+        imageContainerRect.x + (imageContainerRect.width - width) / 2 + 'px',
+      top: imageContainerRect.y + 'px',
+    };
   }
+});
 
-  const ratio = naturalWidth / naturalHeight;
-  const containerRatio = rect.width / rect.height;
+const overrideImageStyle = ref();
 
-  const sourceWidth =
-    ratio > containerRatio ? rect.width : rect.height * ratio;
-  const sourceHeight =
-    ratio > containerRatio ? rect.width / ratio : rect.height;
-  const sourceCenterX = rect.left + rect.width / 2;
-  const sourceCenterY = rect.top + rect.height / 2;
-
-  const targetBoxWidth = window.innerWidth * 0.9;
-  const targetBoxHeight = window.innerHeight * 0.9;
-  const targetBoxRatio = targetBoxWidth / targetBoxHeight;
-  const targetWidth =
-    ratio > targetBoxRatio ? targetBoxWidth : targetBoxHeight * ratio;
-  const targetHeight =
-    ratio > targetBoxRatio ? targetBoxWidth / ratio : targetBoxHeight;
-
-  const targetCenterX = window.innerWidth / 2;
-  const targetCenterY = window.innerHeight / 2;
-
-  const deltaX = sourceCenterX - targetCenterX;
-  const deltaY = sourceCenterY - targetCenterY;
-  const scale = Math.max(
-    0.1,
-    Math.min(sourceWidth / targetWidth, sourceHeight / targetHeight)
-  );
-
-  return `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-};
-
-const imageTransformStyle = computed(() => ({
-  transform: isExpanded.value
-    ? 'translate3d(0, 0, 0) scale(1)'
-    : initialTransform.value,
-}));
-
-const cancelPendingFrames = () => {
-  if (raf1) {
-    window.cancelAnimationFrame(raf1);
-    raf1 = 0;
-  }
-  if (raf2) {
-    window.cancelAnimationFrame(raf2);
-    raf2 = 0;
-  }
-};
-
-const handleKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && props.image) {
-    props.onClose();
-  }
-};
+let timeout = 0;
 
 watch(
   () => props.image,
   (image) => {
-    cancelPendingFrames();
-
     if (!image) {
-      isExpanded.value = false;
-      window.removeEventListener('keydown', handleKeydown);
-      return;
+      window.clearTimeout(timeout);
+      overrideImageStyle.value = null;
+    } else {
+      timeout = window.setTimeout(() => {
+        overrideImageStyle.value = {
+          left: '5%',
+          top: '5%',
+          height: '90%',
+          width: '90%',
+        };
+      }, 50);
     }
-
-    initialTransform.value = computeFlipTransform(image);
-    isExpanded.value = false;
-    window.addEventListener('keydown', handleKeydown);
-
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        isExpanded.value = true;
-      });
-    });
   }
 );
-
-onBeforeUnmount(() => {
-  cancelPendingFrames();
-  window.removeEventListener('keydown', handleKeydown);
-});
 </script>
 
-<style lang="less" scoped>
+<style lang="less" scooped>
 .fullscreen-viewer-container {
-  background-color: rgba(0, 0, 0, 0.82);
+  background-color: rgba(0, 0, 0, 0.8);
   z-index: 101;
 }
 
-.fullscreen-viewer-image {
-  position: fixed;
-  left: 5%;
-  top: 5%;
-  width: 90%;
-  height: 90%;
-  transform-origin: center center;
-  will-change: transform;
-  transition: transform 280ms var(--ease-out);
-}
-
 .close-button {
-  border: 0;
-  background-color: rgba(0, 0, 0, 0.72);
+  background-color: rgba(0, 0, 0, 0.8);
   cursor: pointer;
-  z-index: 2;
   transition:
     background-color 160ms ease,
     transform 140ms var(--ease-out);
@@ -185,36 +141,11 @@ onBeforeUnmount(() => {
   }
 }
 
-.fullscreen-fade-enter-active {
-  transition: opacity 220ms var(--ease-out);
+.v-leave-active {
+  transition: opacity 0.3s ease;
 }
 
-.fullscreen-fade-leave-active {
-  transition: opacity 180ms var(--ease-out);
-
-  .fullscreen-viewer-image {
-    transition:
-      transform 180ms var(--ease-out),
-      opacity 180ms var(--ease-out);
-  }
-}
-
-.fullscreen-fade-enter-from,
-.fullscreen-fade-leave-to {
+.v-leave-to {
   opacity: 0;
-
-  .fullscreen-viewer-image {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fullscreen-viewer-image {
-    transition: opacity 180ms ease;
-  }
-
-  .close-button:hover .close-svg {
-    transform: none;
-  }
 }
 </style>

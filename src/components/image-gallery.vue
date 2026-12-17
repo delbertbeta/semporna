@@ -89,34 +89,18 @@ onUnmounted(() => {
 }
 
 .fade-in {
-  animation: fade-in 320ms var(--ease-out) both;
+  animation: fade-in 1s ease-in 0s backwards;
 }
 
 @keyframes fade-in {
   0% {
     opacity: 0;
-    transform: translateY(8px);
+    visibility: hidden;
   }
 
   100% {
     opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fade-in {
-    animation: fade-in-reduced 200ms ease both;
-  }
-}
-
-@keyframes fade-in-reduced {
-  0% {
-    opacity: 0;
-  }
-
-  100% {
-    opacity: 1;
+    visibility: visible;
   }
 }
 
