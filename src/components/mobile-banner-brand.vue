@@ -20,10 +20,12 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding-top: max(8px, env(safe-area-inset-top));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
   padding-bottom: 10px;
-  background: rgba(245, 243, 240, 0.82);
-  backdrop-filter: blur(14px);
+  background: rgba(245, 243, 240, 0.74);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.05);
 }
 
 .mobile-banner-brand-logo {

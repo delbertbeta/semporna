@@ -24,16 +24,41 @@ const props = defineProps<{
 
 const scrollLockState = {
   locked: false,
+  darkBackdropApplied: false,
   scrollY: 0,
   htmlOverflow: '',
   htmlOverscrollBehavior: '',
+  htmlBackgroundColor: '',
   bodyOverflow: '',
+  bodyBackgroundColor: '',
   bodyPosition: '',
   bodyTop: '',
   bodyLeft: '',
   bodyRight: '',
   bodyWidth: '',
   bodyHeight: '',
+};
+
+const applyDarkDocumentBackdrop = () => {
+  if (scrollLockState.darkBackdropApplied || typeof document === 'undefined') {
+    return;
+  }
+  const { body, documentElement } = document;
+  scrollLockState.htmlBackgroundColor = documentElement.style.backgroundColor;
+  scrollLockState.bodyBackgroundColor = body.style.backgroundColor;
+  documentElement.style.backgroundColor = '#000000';
+  body.style.backgroundColor = '#000000';
+  scrollLockState.darkBackdropApplied = true;
+};
+
+const restoreDocumentBackdrop = () => {
+  if (!scrollLockState.darkBackdropApplied || typeof document === 'undefined') {
+    return;
+  }
+  const { body, documentElement } = document;
+  documentElement.style.backgroundColor = scrollLockState.htmlBackgroundColor;
+  body.style.backgroundColor = scrollLockState.bodyBackgroundColor;
+  scrollLockState.darkBackdropApplied = false;
 };
 
 const lockDocumentScroll = () => {
@@ -67,6 +92,8 @@ const lockDocumentScroll = () => {
 };
 
 const unlockDocumentScroll = () => {
+  restoreDocumentBackdrop();
+
   if (!scrollLockState.locked || typeof window === 'undefined') {
     return;
   }
@@ -87,7 +114,11 @@ const unlockDocumentScroll = () => {
   scrollLockState.locked = false;
 };
 
-const handleAfterEnter = () => {};
+const handleAfterEnter = () => {
+  if (props.visible) {
+    applyDarkDocumentBackdrop();
+  }
+};
 
 const handleAfterLeave = () => {
   unlockDocumentScroll();
@@ -98,6 +129,8 @@ watch(
   (visible) => {
     if (visible) {
       lockDocumentScroll();
+    } else {
+      restoreDocumentBackdrop();
     }
   },
   {
@@ -115,7 +148,7 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #212121;
+  background: #000000;
   overflow: hidden;
   overscroll-behavior: contain;
   will-change: transform;

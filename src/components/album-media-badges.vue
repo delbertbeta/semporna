@@ -222,10 +222,13 @@ defineExpose({
   gap: 8px;
 
   &.mobile {
-    top: calc(@safe-area-top + 60px);
-    left: 14px;
-    height: 26px;
+    top: calc(@safe-area-top + 56px);
+    left: 16px;
+    height: 28px;
     gap: 6px;
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 220ms var(--ease-out);
   }
 }
 
@@ -259,7 +262,11 @@ defineExpose({
 }
 
 .media-badges-row.mobile .live-pill {
-  height: 26px;
+  height: 28px;
+  background: rgba(18, 18, 20, 0.44);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
+    0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
 .live-replay-trigger,
@@ -401,9 +408,13 @@ defineExpose({
 }
 
 .media-badges-row.mobile .hdr-badge {
-  height: 26px;
-  padding: 0 8.5px;
+  height: 28px;
+  padding: 0 9px;
   font-size: 10px;
+  background: rgba(18, 18, 20, 0.44);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
+    0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
 .live-dropdown-enter-active {

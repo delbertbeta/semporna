@@ -86,7 +86,7 @@ import 'swiper/css/zoom';
 import LoadingPlaceholder from './loading-placeholder.vue';
 import LivePhotoPreview from './live-photo-preview.vue';
 
-import { ref, watchEffect, computed, watch } from 'vue';
+import { ref, watchEffect, computed, watch, onUnmounted } from 'vue';
 import type { IconControls } from '@animateicons/vue';
 import { ChevronLeftIcon, ChevronRightIcon } from '@animateicons/vue/lucide';
 import { AlbumRes } from '@/typings';
@@ -101,6 +101,7 @@ const emit = defineEmits<{
   (e: 'image-loading-state', loading: boolean): void;
   (e: 'zoom-state-change', zoomed: boolean): void;
   (e: 'live-photo-playing-change', playing: boolean): void;
+  (e: 'photo-tap'): void;
 }>();
 
 const props = withDefaults(defineProps<{
@@ -123,6 +124,14 @@ const modules = [Zoom];
 const swiperRef = ref<SwiperInner>();
 const currentSlideIndex = ref(0);
 const currentZoomScale = ref(1);
+let mobileTapTimer: ReturnType<typeof setTimeout> | undefined;
+
+const clearMobileTapTimer = () => {
+  if (mobileTapTimer) {
+    clearTimeout(mobileTapTimer);
+    mobileTapTimer = undefined;
+  }
+};
 
 const imageLoadedState = ref<Record<number, boolean>>({});
 
@@ -202,6 +211,7 @@ const handleLivePhotoPlayingChange = (idx: number, playing: boolean) => {
 const handleSwiper = (swiper: SwiperInner) => {
   swiperRef.value = swiper;
   swiper.on('slideChange', () => {
+    clearMobileTapTimer();
     resetZoomState(swiper);
     const currentIndex = swiper.realIndex;
     currentSlideIndex.value = Number.isNaN(currentIndex) ? 0 : currentIndex;
@@ -211,9 +221,28 @@ const handleSwiper = (swiper: SwiperInner) => {
       emit('slideChange', photos[currentIndex]);
     }
   });
+  swiper.on('sliderFirstMove', () => {
+    clearMobileTapTimer();
+  });
+  swiper.on('doubleTap', () => {
+    clearMobileTapTimer();
+  });
+  swiper.on('tap', () => {
+    if (!isMobile.value || currentZoomScale.value > 1.01) {
+      return;
+    }
+    clearMobileTapTimer();
+    mobileTapTimer = setTimeout(() => {
+      mobileTapTimer = undefined;
+      if (currentZoomScale.value <= 1.01) {
+        emit('photo-tap');
+      }
+    }, 220);
+  });
 };
 
 const handleZoomChange = (_swiper: SwiperInner, scale: number) => {
+  clearMobileTapTimer();
   currentZoomScale.value = scale;
   emit('zoom-state-change', scale > 1.01);
   if (swiperRef.value) {
@@ -251,6 +280,7 @@ defineExpose({
 watch(
   () => props.album?.id,
   () => {
+    clearMobileTapTimer();
     if (swiperRef.value) {
       resetZoomState(swiperRef.value);
     }
@@ -259,6 +289,10 @@ watch(
     currentSlideIndex.value = 0;
   }
 );
+
+onUnmounted(() => {
+  clearMobileTapTimer();
+});
 </script>
 
 <style lang="less" scoped>

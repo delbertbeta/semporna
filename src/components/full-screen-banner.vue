@@ -429,10 +429,10 @@ onUnmounted(() => {
 
   .full-screen-banner {
     height: 100vh;
-    height: 100dvh;
+    height: 100svh;
     display: block;
     box-sizing: border-box;
-    padding-top: calc(env(safe-area-inset-top) + 46px);
+    padding-top: 0;
   }
 
   .full-screen-banner-slider {
@@ -465,15 +465,20 @@ onUnmounted(() => {
 
   .autoplay-progress {
     top: unset;
-    bottom: calc(8px + @safe-area-bottom);
+    bottom: 10px;
     right: 50%;
     transform: translateX(50%);
+    background-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .autoplay-progress-bar {
+    background-color: rgba(255, 255, 255, 0.82);
   }
 
   // 将日期标签移到 Banner 底部左侧
   .swiper-slide-active .info-tag {
     top: unset;
-    bottom: @safe-area-bottom;
+    bottom: 0;
     left: 0;
     right: 0;
     opacity: 1;
@@ -483,10 +488,10 @@ onUnmounted(() => {
 
   .info-tag {
     top: unset;
-    bottom: @safe-area-bottom;
+    bottom: 0;
     left: 0;
     right: 0;
-    padding: 24px 16px 22px;
+    padding: 24px 16px 26px;
     z-index: 2;
   }
 
@@ -504,7 +509,7 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(112px + @safe-area-bottom);
+    height: 120px;
     z-index: 1;
     opacity: 0;
     border-radius: 0;

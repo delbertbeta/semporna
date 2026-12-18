@@ -143,11 +143,12 @@ watch([activeYear, activeMonth], async () => {
 <style lang="less" scoped>
 .mobile-month-tabs {
   position: sticky;
-  top: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 46px);
   z-index: 10;
-  background: rgba(245, 243, 240, 0.92);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(245, 243, 240, 0.86);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
 }
 
 .year-tabs,
@@ -180,6 +181,7 @@ watch([activeYear, activeMonth], async () => {
   cursor: pointer;
   white-space: nowrap;
   font-weight: bold;
+  touch-action: manipulation;
   transition: color 0.2s ease;
 }
 

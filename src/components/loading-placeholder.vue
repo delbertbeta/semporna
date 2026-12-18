@@ -41,6 +41,10 @@ withDefaults(
   &[data-theme='black'] {
     --bg-color: #212121;
     --loader-shadow-color: #ccc;
+
+    @media (max-width: 768px) {
+      --bg-color: #000000;
+    }
   }
 
   width: 100%;

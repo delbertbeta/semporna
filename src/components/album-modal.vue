@@ -8,16 +8,11 @@
     <div
       class="album-modal-mobile"
       :class="{
-        'mobile-info-expanded': isExpanded,
+        'mobile-chrome-hidden': isMobileChromeHidden,
         'mobile-photo-zoomed': isMobilePhotoZoomed,
       }"
-      :style="{
-        '--mobile-info-panel-height': isExpanded
-          ? 'clamp(280px, 34vh, 360px)'
-          : '0px',
-      }"
     >
-      <!-- 照片 Swiper（始终全屏，cover 模式） -->
+      <!-- 照片 Swiper（始终 100% 全屏暗房，绝不挤压） -->
       <div class="mobile-photo-area">
         <album-modal-slider
           v-if="albumDetail?.photos?.length"
@@ -32,7 +27,11 @@
           @image-loading-state="handleImageLoadingState"
           @zoom-state-change="handleMobileZoomStateChange"
           @live-photo-playing-change="handleLivePhotoPlayingChange"
+          @photo-tap="handleMobilePhotoTap"
         />
+
+        <!-- 顶部渐变护底 -->
+        <div class="mobile-top-scrim" aria-hidden="true" />
 
         <!-- 顶部栏 -->
         <div class="mobile-top-bar">
@@ -62,7 +61,7 @@
               @mouseenter="mobileInfoIconRef?.startAnimation()"
               @mouseleave="mobileInfoIconRef?.stopAnimation()"
             >
-              <InfoIcon ref="mobileInfoIconRef" :size="16" />
+              <InfoIcon ref="mobileInfoIconRef" :size="17" />
             </button>
             <button
               class="mobile-close-btn"
@@ -72,7 +71,7 @@
               @mouseenter="mobileCloseIconRef?.startAnimation()"
               @mouseleave="mobileCloseIconRef?.stopAnimation()"
             >
-              <XIcon ref="mobileCloseIconRef" :size="16" />
+              <XIcon ref="mobileCloseIconRef" :size="17" />
             </button>
           </div>
         </div>
@@ -93,28 +92,6 @@
           </div>
         </transition>
 
-        <!-- 进度条（支持按住左右滑动快速切图） -->
-        <div
-          ref="mobileProgressRef"
-          class="mobile-progress-bar"
-          :class="{ scrubbing: isScrubbingProgress }"
-          @pointerdown.stop="handleProgressPointerDown"
-          @pointermove.stop="handleProgressPointerMove"
-          @pointerup.stop="handleProgressPointerEnd"
-          @pointercancel.stop="handleProgressPointerEnd"
-          @click.stop
-        >
-          <div
-            v-for="(photo, idx) in albumDetail?.photos || []"
-            :key="photo.id"
-            class="mobile-progress-segment"
-            :class="{
-              viewed: idx < currentSlideIndexMobile,
-              current: idx === currentSlideIndexMobile,
-            }"
-          />
-        </div>
-
         <!-- 照片左上角：实况胶囊 + HDR 角标 -->
         <album-media-badges
           v-show="!isImageLoading"
@@ -132,40 +109,61 @@
           @update:live-photo-autoplay="livePhotoAutoplay = $event"
           @menu-open-change="handleMobileLiveMenuChange"
         />
-      </div>
 
-      <!-- Peek 栏（沉浸状态时显示，展开后隐藏） -->
-      <div
-        v-if="!isExpanded"
-        ref="peekRef"
-        class="mobile-peek-strip"
-        @click.self="isExpanded = true"
-      >
-        <div class="peek-handle" />
-        <div class="peek-content">
-          <span class="peek-title">
-            {{ activeCaptionTitle || displayAlbum?.mainArea }}
-          </span>
-        </div>
-      </div>
+        <!-- 展开长文案时的外围点击收起层 -->
+        <transition name="mobile-caption-backdrop-fade">
+          <div
+            v-if="isCaptionExpanded"
+            class="mobile-caption-backdrop"
+            @click="isCaptionExpanded = false"
+          />
+        </transition>
 
-      <!-- 展开状态：信息面板 -->
-      <transition name="info-slide">
-        <div v-if="isExpanded" ref="infoPanelRef" class="mobile-info-panel">
-          <div class="peek-handle" @click="isExpanded = false" />
-          <div class="mobile-info-scroll">
-            <svg-icon
-              name="stamp-full.min"
-              class="mobile-stamp-full"
-              :width="104"
+        <!-- 底部沉浸区：轻浮文案 + 单手进度条（无实体底条，无文案且单图时完全清空） -->
+        <div v-if="showMobileBottomDock" class="mobile-bottom-dock">
+          <div
+            v-if="hasMobileCaption"
+            class="mobile-caption-box"
+            :class="{
+              expanded: isCaptionExpanded,
+              expandable: canExpandMobileCaption,
+            }"
+            @click.stop="toggleMobileCaption"
+          >
+            <div v-if="activeCaptionTitle" class="mobile-caption-title">
+              {{ activeCaptionTitle }}
+            </div>
+            <div
+              v-if="activeCaptionDescription"
+              class="mobile-caption-desc"
+            >
+              {{ activeCaptionDescription }}
+            </div>
+          </div>
+
+          <div
+            v-if="hasMultipleMobilePhotos"
+            ref="mobileProgressRef"
+            class="mobile-progress-bar"
+            :class="{ scrubbing: isScrubbingProgress }"
+            @pointerdown.stop="handleProgressPointerDown"
+            @pointermove.stop="handleProgressPointerMove"
+            @pointerup.stop="handleProgressPointerEnd"
+            @pointercancel.stop="handleProgressPointerEnd"
+            @click.stop
+          >
+            <div
+              v-for="(photo, idx) in albumDetail?.photos || []"
+              :key="photo.id"
+              class="mobile-progress-segment"
+              :class="{
+                viewed: idx < currentSlideIndexMobile,
+                current: idx === currentSlideIndexMobile,
+              }"
             />
-            <div class="mobile-info-title">{{ activeCaptionTitle }}</div>
-          </div>
-          <div class="mobile-info-desc-scroll">
-            <div class="mobile-info-desc">{{ activeCaptionDescription }}</div>
           </div>
         </div>
-      </transition>
+      </div>
     </div>
   </mobile-modal-wrapper>
 
@@ -268,7 +266,6 @@ import { computed, ref, watch } from 'vue';
 import { getAlbumById } from '@/request';
 import { AlbumRes } from '@/typings';
 import { useScrollOffset } from '@/composables/useScrollOffset';
-import { useSwipe } from '@vueuse/core';
 import { useRoute } from 'vue-router';
 import type { IconControls } from '@animateicons/vue';
 import { InfoIcon, XIcon } from '@animateicons/vue/lucide';
@@ -277,7 +274,10 @@ import { useThemeColor } from '@/composables/useThemeColor';
 import {
   ALBUM_ROUTE_NAME,
 } from '@/utils/album-route';
-import { ALBUM_MODAL_THEME_COLOR } from '@/utils/browser-theme';
+import {
+  ALBUM_MODAL_THEME_COLOR,
+  MOBILE_ALBUM_MODAL_THEME_COLOR,
+} from '@/utils/browser-theme';
 import {
   getAlbumSliderKey,
   getIndicatorDotOpacity,
@@ -361,16 +361,30 @@ const showHdrBadge = computed(
   () => isHdrDisplay.value && hasHdrPhoto(currentPhoto.value)
 );
 
-// 移动端展开状态
-const isExpanded = ref(false);
+// 移动端沉浸与文案状态
+const isCaptionExpanded = ref(false);
+const isChromeHidden = ref(false);
 const currentSlideIndexMobile = ref(0);
 const showMobileExif = ref(false);
 const isMobilePhotoZoomed = ref(false);
 const isScrubbingProgress = ref(false);
 
-// peek 栏 / info panel 的 swipe ref
-const peekRef = ref<HTMLElement | null>(null);
-const infoPanelRef = ref<HTMLElement | null>(null);
+const isMobileChromeHidden = computed(
+  () => isChromeHidden.value || isMobilePhotoZoomed.value
+);
+const hasMobileCaption = computed(() =>
+  Boolean(activeCaptionTitle.value.trim() || activeCaptionDescription.value.trim())
+);
+const canExpandMobileCaption = computed(() =>
+  Boolean(activeCaptionDescription.value.trim())
+);
+const hasMultipleMobilePhotos = computed(
+  () => (albumDetail.value?.photos?.length || 0) > 1
+);
+const showMobileBottomDock = computed(
+  () => hasMobileCaption.value || hasMultipleMobilePhotos.value
+);
+
 const mobileProgressRef = ref<HTMLElement | null>(null);
 const mobileSliderRef = ref<{ slideTo: (index: number, speed?: number) => void } | null>(null);
 const desktopSliderRef = ref<{ slideTo: (index: number, speed?: number) => void } | null>(null);
@@ -380,29 +394,37 @@ const mobileBadgesRef = ref<{ closeMenu: () => void } | null>(null);
 const desktopBadgesRef = ref<{ closeMenu: () => void } | null>(null);
 
 useThemeColor(
-  ALBUM_MODAL_THEME_COLOR,
+  computed(() =>
+    isMobile.value
+      ? MOBILE_ALBUM_MODAL_THEME_COLOR
+      : ALBUM_MODAL_THEME_COLOR
+  ),
   computed(() => showAlbumModal.value)
 );
 
-// 向上滑动 peek 栏 → 展开
-const { direction: peekSwipeDir } = useSwipe(peekRef, {
-  threshold: 10,
-  onSwipeEnd() {
-    if (peekSwipeDir.value === 'up') {
-      isExpanded.value = true;
-    }
-  },
-});
+const toggleMobileCaption = () => {
+  if (!canExpandMobileCaption.value) {
+    return;
+  }
+  showMobileExif.value = false;
+  mobileBadgesRef.value?.closeMenu();
+  isCaptionExpanded.value = !isCaptionExpanded.value;
+};
 
-// 向下滑动 info panel 把手 → 收起
-const { direction: infoSwipeDir } = useSwipe(infoPanelRef, {
-  threshold: 10,
-  onSwipeEnd() {
-    if (infoSwipeDir.value === 'down') {
-      isExpanded.value = false;
-    }
-  },
-});
+const handleMobilePhotoTap = () => {
+  if (isCaptionExpanded.value) {
+    isCaptionExpanded.value = false;
+    return;
+  }
+  if (showMobileExif.value) {
+    showMobileExif.value = false;
+    return;
+  }
+  isChromeHidden.value = !isChromeHidden.value;
+  if (isChromeHidden.value) {
+    mobileBadgesRef.value?.closeMenu();
+  }
+};
 
 const handleImageLoadingState = (loadingState: boolean) => {
   isImageLoading.value = loadingState;
@@ -413,6 +435,7 @@ const handleImageLoadingState = (loadingState: boolean) => {
 
 const handleSlideChange = (photo: AlbumRes['photos'][0]) => {
   currentPhoto.value = photo;
+  isCaptionExpanded.value = false;
   showMobileExif.value = false;
   mobileBadgesRef.value?.closeMenu();
   desktopBadgesRef.value?.closeMenu();
@@ -429,12 +452,14 @@ const closeMobileExif = () => {
 };
 
 const toggleMobileExif = () => {
+  isCaptionExpanded.value = false;
   mobileBadgesRef.value?.closeMenu();
   showMobileExif.value = !showMobileExif.value;
 };
 
 const handleMobileLiveMenuChange = (open: boolean) => {
   if (open) {
+    isCaptionExpanded.value = false;
     showMobileExif.value = false;
   }
 };
@@ -445,6 +470,11 @@ const handleLivePhotoPlayingChange = (playing: boolean) => {
 
 const handleMobileZoomStateChange = (zoomed: boolean) => {
   isMobilePhotoZoomed.value = zoomed;
+  if (zoomed) {
+    isCaptionExpanded.value = false;
+    showMobileExif.value = false;
+    mobileBadgesRef.value?.closeMenu();
+  }
 };
 
 const scrubProgressToClientX = (clientX: number) => {
@@ -562,7 +592,8 @@ watch(
     }
 
     currentSlideIndexMobile.value = 0;
-    isExpanded.value = false;
+    isCaptionExpanded.value = false;
+    isChromeHidden.value = false;
     showMobileExif.value = false;
     mobileBadgesRef.value?.closeMenu();
     desktopBadgesRef.value?.closeMenu();
@@ -612,7 +643,8 @@ watch(
 
 const handleCloseModal = () => {
   const snapshot = buildCloseSnapshot();
-  isExpanded.value = false;
+  isCaptionExpanded.value = false;
+  isChromeHidden.value = false;
   showMobileExif.value = false;
   mobileBadgesRef.value?.closeMenu();
   desktopBadgesRef.value?.closeMenu();
@@ -716,38 +748,51 @@ const handleLivePhotoReplay = () => {
 @safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
 .album-modal-mobile {
-  --mobile-info-panel-height: 0px;
   position: relative;
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  background: #212121;
+  background: #000000;
 }
 
 .mobile-photo-area {
   width: 100%;
-  height: calc(100% - var(--mobile-info-panel-height));
+  height: 100%;
   position: relative;
-  transition: height 0.35s cubic-bezier(0.32, 0.72, 0, 1);
-  background: #212121;
+  background: #000000;
   overflow: hidden;
+}
+
+.mobile-top-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(@safe-area-top + 112px);
+  z-index: 8;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.64) 0%,
+    rgba(0, 0, 0, 0.28) 58%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  transition: opacity 220ms var(--ease-out);
 }
 
 .mobile-top-bar {
   position: absolute;
-  top: @safe-area-top;
-  left: 14px;
-  right: 14px;
-  height: 48px;
+  top: calc(@safe-area-top + 8px);
+  left: 16px;
+  right: 16px;
+  height: 40px;
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   transition:
-    opacity 220ms var(--ease-out),
-    transform 240ms var(--ease-out);
+    opacity 200ms var(--ease-out),
+    transform 220ms var(--ease-out);
 }
 
 .mobile-top-meta {
@@ -757,43 +802,51 @@ const handleLivePhotoReplay = () => {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .mobile-top-location {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.2;
-  color: rgba(255, 255, 255, 0.92);
-  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.96);
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mobile-top-date {
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 1.1;
-  color: rgba(255, 255, 255, 0.56);
-  letter-spacing: 0.05em;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .mobile-top-actions {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .mobile-info-btn,
 .mobile-close-btn {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(18, 18, 20, 0.44);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
+    0 4px 14px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   border: none;
-  color: white;
+  color: rgba(255, 255, 255, 0.94);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -809,14 +862,15 @@ const handleLivePhotoReplay = () => {
 
   &.active {
     background: rgba(255, 255, 255, 0.92);
-    color: #2b4e20;
+    color: #121315;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mobile-info-btn:hover,
   .mobile-close-btn:hover {
-    background: rgba(255, 255, 255, 0.26);
+    background: rgba(18, 18, 20, 0.62);
   }
 
   .mobile-info-btn.active:hover {
@@ -827,50 +881,136 @@ const handleLivePhotoReplay = () => {
 .mobile-exif-overlay {
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 14;
 }
 
 .mobile-exif-popover {
   position: absolute;
-  top: calc(@safe-area-top + 58px);
-  left: 14px;
-  right: 14px;
+  top: calc(@safe-area-top + 56px);
+  left: 16px;
+  right: 16px;
   transform-origin: top right;
 }
 
-.mobile-progress-bar {
+.mobile-caption-backdrop {
   position: absolute;
-  top: calc(@safe-area-top + 38px);
-  left: 14px;
-  right: 14px;
-  padding: 10px 0;
-  z-index: 10;
+  inset: 0;
+  z-index: 9;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.mobile-bottom-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  padding: 56px 16px calc(@safe-area-bottom + 12px);
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.36) 56%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.mobile-caption-box {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border-radius: 16px;
+  transition:
+    background-color 220ms var(--ease-out),
+    padding 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+
+  &.expandable {
+    cursor: pointer;
+  }
+
+  &.expanded {
+    padding: 14px 16px;
+    background: rgba(20, 20, 24, 0.78);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+      0 14px 36px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+
+    .mobile-caption-title {
+      text-shadow: none;
+    }
+
+    .mobile-caption-desc {
+      display: block;
+      -webkit-line-clamp: unset;
+      max-height: 42dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      color: rgba(255, 255, 255, 0.86);
+      text-shadow: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+  }
+}
+
+.mobile-caption-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.96);
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.mobile-caption-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.mobile-progress-bar {
+  pointer-events: auto;
+  padding: 10px 0 4px;
   display: flex;
   align-items: center;
   gap: 4px;
   touch-action: none;
   cursor: pointer;
-  transition:
-    opacity 220ms var(--ease-out),
-    transform 240ms var(--ease-out);
 }
 
 .mobile-progress-segment {
   flex: 1 1 0;
   height: 2.5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.26);
   min-width: 6px;
   transition:
     height 160ms var(--ease-out),
     background-color 180ms ease;
 
   &.viewed {
-    background: rgba(255, 255, 255, 0.44);
+    background: rgba(255, 255, 255, 0.48);
   }
 
   &.current {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.96);
   }
 }
 
@@ -878,132 +1018,43 @@ const handleLivePhotoReplay = () => {
   height: 4px;
 }
 
-.mobile-peek-strip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 12;
-  height: calc(60px + @safe-area-bottom);
-  padding-bottom: @safe-area-bottom;
-  background: rgba(245, 243, 240, 0.85);
-  backdrop-filter: blur(24px) saturate(135%);
-  -webkit-backdrop-filter: blur(24px) saturate(135%);
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 -8px 32px rgba(28, 28, 28, 0.12);
-  border-radius: 14px 14px 0 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 8px;
-  box-sizing: border-box;
-  transition:
-    opacity 220ms var(--ease-out),
-    transform 240ms var(--ease-out);
-}
+.album-modal-mobile.mobile-chrome-hidden {
+  .mobile-top-scrim {
+    opacity: 0;
+  }
 
-.peek-handle {
-  width: 28px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.12);
-  margin-bottom: 8px;
-  flex-shrink: 0;
-  cursor: pointer;
-}
+  .mobile-top-bar {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+  }
 
-.peek-content {
-  width: 100%;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-}
+  :deep(.media-badges-row.mobile) {
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+  }
 
-.peek-title {
-  font-size: 14px;
-  font-weight: bold;
-  color: #121315;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  margin-right: 12px;
-}
+  .mobile-bottom-dock {
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
 
-.mobile-info-panel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 12;
-  height: calc(var(--mobile-info-panel-height) + @safe-area-bottom);
-  padding-bottom: @safe-area-bottom;
-  background: rgba(245, 243, 240, 0.85);
-  backdrop-filter: blur(24px) saturate(135%);
-  -webkit-backdrop-filter: blur(24px) saturate(135%);
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 -8px 32px rgba(28, 28, 28, 0.12);
-  border-radius: 14px 14px 0 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  padding-top: 16px;
-  align-items: center;
-  box-sizing: border-box;
-}
-
-.album-modal-mobile.mobile-info-expanded.mobile-photo-zoomed {
-  .mobile-photo-area {
-    overflow: visible;
+    .mobile-caption-box,
+    .mobile-progress-bar {
+      pointer-events: none;
+    }
   }
 }
 
-.mobile-info-scroll {
-  width: 100%;
-  flex-shrink: 0;
-  position: relative;
-  padding: 16px 24px 0;
-  box-sizing: border-box;
+.mobile-caption-backdrop-fade-enter-active,
+.mobile-caption-backdrop-fade-leave-active {
+  transition: opacity 200ms var(--ease-out);
 }
 
-.mobile-info-desc-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  overflow-y: auto;
-  padding: 0 24px 24px;
-  box-sizing: border-box;
-}
-
-.mobile-stamp-full {
-  position: absolute;
-  top: 10px;
-  right: 16px;
-  opacity: 0.85;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.mobile-info-title {
-  position: relative;
-  z-index: 1;
-  padding-right: 72px;
-  font-size: 16px;
-  font-weight: bold;
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 1px;
-  margin-bottom: 16px;
-  color: #121315;
-}
-
-.mobile-info-desc {
-  font-size: 13px;
-  line-height: 2.2;
-  text-decoration: underline #999;
-  text-underline-offset: 6px;
-  color: #333;
+.mobile-caption-backdrop-fade-enter-from,
+.mobile-caption-backdrop-fade-leave-to {
+  opacity: 0;
 }
 
 .mobile-popover-fade-enter-active {
@@ -1036,25 +1087,12 @@ const handleLivePhotoReplay = () => {
   }
 }
 
-.info-slide-enter-active,
-.info-slide-leave-active {
-  transition:
-    opacity 200ms var(--ease-out),
-    transform 320ms var(--ease-drawer);
-}
-
-.info-slide-enter-from,
-.info-slide-leave-to {
-  opacity: 0;
-  transform: translateY(100%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mobile-popover-fade-enter-from .mobile-exif-popover,
   .mobile-popover-fade-leave-to .mobile-exif-popover,
-  .info-slide-enter-from,
-  .info-slide-leave-to,
-  .mobile-close-btn:hover .close-svg {
+  .album-modal-mobile.mobile-chrome-hidden .mobile-top-bar,
+  .album-modal-mobile.mobile-chrome-hidden :deep(.media-badges-row.mobile),
+  .album-modal-mobile.mobile-chrome-hidden .mobile-bottom-dock {
     transform: none;
   }
 }

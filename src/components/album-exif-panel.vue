@@ -154,15 +154,15 @@ const emit = defineEmits<{
 
 .mobile-exif-close {
   position: absolute;
-  top: 4px;
-  right: 8px;
+  top: 6px;
+  right: 10px;
   z-index: 1;
   width: 24px;
   height: 24px;
   border: none;
   border-radius: 9999px;
-  background: rgba(17, 24, 39, 0.08);
-  color: #111827;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.86);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -178,31 +178,50 @@ const emit = defineEmits<{
 
 @media (hover: hover) and (pointer: fine) {
   .mobile-exif-close:hover {
-    background: rgba(17, 24, 39, 0.14);
+    background: rgba(255, 255, 255, 0.2);
   }
 }
 
 .exif-panel-shell.mobile {
   .exif-panel-card {
     width: 100%;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(20px) saturate(135%);
-    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    border-radius: 16px;
+    background: rgba(22, 22, 26, 0.82);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
+      0 16px 40px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
   }
 
   .exif-panel-time {
-    min-height: 32px;
-    padding-right: 40px;
-    line-height: 32px;
+    min-height: 36px;
+    padding: 0 42px 0 14px;
+    line-height: 36px;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.78);
+    font-weight: 600;
   }
 
   .exif-panel-device {
-    padding-top: 12px;
+    padding: 12px 14px 10px;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .exif-panel-device-text > div:last-child {
+    color: rgba(255, 255, 255, 0.64);
+    font-size: 13px;
+  }
+
+  .exif-divider {
+    margin: 0 14px;
+    background: rgba(255, 255, 255, 0.1);
   }
 
   .exif-params {
+    margin: 10px 14px 12px;
     font-size: 12px;
+    color: rgba(255, 255, 255, 0.86);
     gap: 8px;
     flex-wrap: wrap;
   }

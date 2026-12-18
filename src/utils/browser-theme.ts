@@ -2,6 +2,8 @@ export const HOME_THEME_COLOR = '#f5f3f0';
 
 export const ALBUM_MODAL_THEME_COLOR = '#212121';
 
+export const MOBILE_ALBUM_MODAL_THEME_COLOR = '#000000';
+
 export const THEME_COLOR_META_NAME = 'theme-color';
 
 export const VIEWPORT_META_NAME = 'viewport';
