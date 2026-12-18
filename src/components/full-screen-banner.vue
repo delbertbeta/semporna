@@ -429,7 +429,7 @@ onUnmounted(() => {
 
   .full-screen-banner {
     height: 100vh;
-    height: 100svh;
+    height: 100lvh;
     display: block;
     box-sizing: border-box;
     padding-top: 0;
@@ -483,6 +483,7 @@ onUnmounted(() => {
   .autoplay-progress {
     top: unset;
     bottom: 10px;
+    bottom: calc(10px + (100lvh - 100svh));
     right: 50%;
     transform: translateX(50%);
     background-color: rgba(255, 255, 255, 0.22);
@@ -496,6 +497,7 @@ onUnmounted(() => {
   .swiper-slide-active .info-tag {
     top: unset;
     bottom: 0;
+    bottom: calc(100lvh - 100svh);
     left: 0;
     right: 0;
     opacity: 1;
@@ -506,6 +508,7 @@ onUnmounted(() => {
   .info-tag {
     top: unset;
     bottom: 0;
+    bottom: calc(100lvh - 100svh);
     left: 0;
     right: 0;
     padding: 24px 16px 26px;
@@ -527,6 +530,7 @@ onUnmounted(() => {
     right: 0;
     bottom: 0;
     height: 120px;
+    height: calc(120px + (100lvh - 100svh));
     z-index: 1;
     opacity: 0;
     border-radius: 0;
