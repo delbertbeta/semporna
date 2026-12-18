@@ -2,10 +2,14 @@
 <template>
   <div ref="sentinelRef" class="mobile-tabs-sentinel" aria-hidden="true" />
   <div
-    v-show="!isAnyModalOpen"
-    class="mobile-month-tabs"
-    :class="{ 'is-docked': isDocked }"
+    class="mobile-month-tabs-slot"
+    :class="{ 'has-months': Boolean(activeTimelineItem) }"
   >
+    <div
+      v-show="!isAnyModalOpen"
+      class="mobile-month-tabs"
+      :class="{ 'is-docked': isDocked }"
+    >
     <div class="tabs-top-row">
       <button
         type="button"
@@ -72,6 +76,7 @@
         </button>
       </div>
     </transition>
+    </div>
   </div>
 </template>
 
@@ -221,23 +226,30 @@ watch([activeYear, activeMonth], async () => {
   });
 });
 
+const updateDockedState = () => {
+  if (!sentinelRef.value) {
+    return;
+  }
+  isDocked.value = sentinelRef.value.getBoundingClientRect().top <= 0;
+};
+
 onMounted(() => {
   void nextTick(syncIndicators);
+  updateDockedState();
   window.addEventListener('resize', syncIndicators);
+  window.addEventListener('scroll', updateDockedState, { passive: true });
 
   if (sentinelRef.value && typeof IntersectionObserver !== 'undefined') {
-    dockObserver = new IntersectionObserver(
-      ([entry]) => {
-        isDocked.value = !entry.isIntersecting && entry.boundingClientRect.top < 100;
-      },
-      { threshold: 0 }
-    );
+    dockObserver = new IntersectionObserver(updateDockedState, {
+      threshold: 0,
+    });
     dockObserver.observe(sentinelRef.value);
   }
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', syncIndicators);
+  window.removeEventListener('scroll', updateDockedState);
   dockObserver?.disconnect();
   dockObserver = null;
 });
@@ -250,24 +262,34 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
+.mobile-month-tabs-slot {
+  height: 39px;
+
+  &.has-months {
+    height: 71px;
+  }
+}
+
 .mobile-month-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  position: static;
   margin: 0;
-  padding-top: env(safe-area-inset-top, 0px);
   border-radius: 0;
-  background: rgba(245, 243, 240, 0.84);
+  background: transparent;
   border-bottom: 0.5px solid rgba(18, 19, 21, 0.08);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
   transition:
-    background-color 220ms var(--ease-out),
-    border-color 220ms var(--ease-out);
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out);
 
   &.is-docked {
-    background: rgba(245, 243, 240, 0.88);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: rgba(245, 243, 240, 0.86);
     border-bottom-color: rgba(18, 19, 21, 0.1);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
   }
 }
 
