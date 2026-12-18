@@ -433,6 +433,23 @@ onUnmounted(() => {
     display: block;
     box-sizing: border-box;
     padding-top: 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(env(safe-area-inset-top, 0px) + 88px);
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.36) 0%,
+        rgba(0, 0, 0, 0.12) 55%,
+        rgba(0, 0, 0, 0) 100%
+      );
+    }
   }
 
   .full-screen-banner-slider {

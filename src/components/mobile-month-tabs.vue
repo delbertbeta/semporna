@@ -1,15 +1,46 @@
 <!-- src/components/mobile-month-tabs.vue -->
 <template>
-  <div class="mobile-month-tabs">
-    <div class="year-tabs" ref="yearTabsRef">
-      <div
-        v-for="item in timelineData"
-        :key="item.year"
-        class="year-tab"
-        :class="{ active: activeYear === item.year }"
-        @click="toggleYear(item.year)"
+  <div ref="sentinelRef" class="mobile-tabs-sentinel" aria-hidden="true" />
+  <div
+    v-show="!isAnyModalOpen"
+    class="mobile-month-tabs"
+    :class="{ 'is-docked': isDocked }"
+  >
+    <div class="tabs-top-row">
+      <button
+        type="button"
+        class="dock-brand"
+        aria-label="返回顶部"
+        @click="scrollToTop"
       >
-        {{ item.year }}
+        <img
+          class="dock-brand-logo"
+          src="../assets/img/logo.png"
+          alt="Delbert & Shyrii logo"
+        />
+        <span class="dock-brand-text">Delbert &amp; Shyrii</span>
+      </button>
+
+      <div class="year-tabs" ref="yearTabsRef">
+        <div
+          v-show="yearIndicator.visible"
+          class="year-indicator"
+          :style="{
+            width: `${yearIndicator.width}px`,
+            transform: `translate3d(${yearIndicator.left}px, 0, 0)`,
+          }"
+          aria-hidden="true"
+        />
+        <button
+          v-for="item in timelineData"
+          :key="item.year"
+          type="button"
+          class="year-tab"
+          :class="{ active: activeYear === item.year }"
+          @click="toggleYear(item.year)"
+        >
+          {{ item.year }}
+        </button>
       </div>
     </div>
 
@@ -20,32 +51,52 @@
         ref="monthTabsRef"
       >
         <div
+          v-show="monthIndicator.visible"
+          class="month-indicator"
+          :style="{
+            width: `${monthIndicator.width}px`,
+            transform: `translate3d(${monthIndicator.left}px, 0, 0)`,
+          }"
+          aria-hidden="true"
+        />
+        <button
           v-for="month in activeTimelineItem.months"
           :key="month"
+          type="button"
           class="month-tab"
           :class="{ active: activeMonth === month }"
           @click="toggleMonth(activeTimelineItem.year, month)"
         >
           {{ month }} 月
-        </div>
+        </button>
       </div>
     </transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useAppStore } from '@/store';
 import { useAlbumStore } from '@/store/album';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 
+const appStore = useAppStore();
+const { isAnyModalOpen } = storeToRefs(appStore);
 const albumStore = useAlbumStore();
 const { albums, activeYear, activeMonth } = storeToRefs(albumStore);
 const { setActiveDate } = albumStore;
 const { scrollOffset } = useScrollOffset();
 
+const sentinelRef = ref<HTMLElement | null>(null);
 const yearTabsRef = ref<HTMLElement | null>(null);
 const monthTabsRef = ref<HTMLElement | null>(null);
+const isDocked = ref(false);
+
+const yearIndicator = reactive({ left: 0, width: 0, visible: false });
+const monthIndicator = reactive({ left: 0, width: 0, visible: false });
+
+let dockObserver: IntersectionObserver | null = null;
 
 const timelineData = computed(() => {
   const yearMap: Record<number, Set<number>> = {};
@@ -75,6 +126,30 @@ const activeTimelineItem = computed(() =>
   timelineData.value.find((item) => item.year === activeYear.value) ?? null
 );
 
+const syncIndicators = () => {
+  const activeYearEl = yearTabsRef.value?.querySelector(
+    '.year-tab.active'
+  ) as HTMLElement | null;
+  if (activeYearEl) {
+    yearIndicator.left = activeYearEl.offsetLeft;
+    yearIndicator.width = activeYearEl.offsetWidth;
+    yearIndicator.visible = true;
+  } else {
+    yearIndicator.visible = false;
+  }
+
+  const activeMonthEl = monthTabsRef.value?.querySelector(
+    '.month-tab.active'
+  ) as HTMLElement | null;
+  if (activeMonthEl) {
+    monthIndicator.left = activeMonthEl.offsetLeft;
+    monthIndicator.width = activeMonthEl.offsetWidth;
+    monthIndicator.visible = true;
+  } else {
+    monthIndicator.visible = false;
+  }
+};
+
 watch(
   timelineData,
   (newTimelineData) => {
@@ -83,9 +158,14 @@ watch(
       const latestMonth = newTimelineData[0].months[0];
       setActiveDate(latestYear, latestMonth);
     }
+    void nextTick(syncIndicators);
   },
   { immediate: true }
 );
+
+const scrollToTop = () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
 const scrollToImage = (year: number, month: number) => {
   const target = document.querySelector(
@@ -118,6 +198,7 @@ const toggleMonth = (year: number, month: number) => {
 
 watch([activeYear, activeMonth], async () => {
   await nextTick();
+  syncIndicators();
 
   const activeYearTab = yearTabsRef.value?.querySelector(
     '.year-tab.active'
@@ -138,26 +219,111 @@ watch([activeYear, activeMonth], async () => {
     block: 'nearest',
   });
 });
+
+onMounted(() => {
+  void nextTick(syncIndicators);
+  window.addEventListener('resize', syncIndicators);
+
+  if (sentinelRef.value && typeof IntersectionObserver !== 'undefined') {
+    dockObserver = new IntersectionObserver(
+      ([entry]) => {
+        isDocked.value = !entry.isIntersecting && entry.boundingClientRect.top < 100;
+      },
+      { threshold: 0 }
+    );
+    dockObserver.observe(sentinelRef.value);
+  }
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', syncIndicators);
+  dockObserver?.disconnect();
+  dockObserver = null;
+});
 </script>
 
 <style lang="less" scoped>
+.mobile-tabs-sentinel {
+  height: 1px;
+  width: 100%;
+  pointer-events: none;
+}
+
 .mobile-month-tabs {
   position: sticky;
-  top: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
   z-index: 10;
-  padding-top: env(safe-area-inset-top, 0px);
-  background: rgba(245, 243, 240, 0.8);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
+  margin: 10px 12px 2px;
+  border-radius: 16px;
+  background: rgba(245, 243, 240, 0.68);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+    0 2px 10px rgba(18, 19, 21, 0.04);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  transition:
+    background-color 220ms var(--ease-out),
+    box-shadow 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+
+  &.is-docked {
+    background: rgba(245, 243, 240, 0.78);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.72),
+      0 10px 28px rgba(18, 19, 21, 0.12);
+  }
+}
+
+.tabs-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px;
+}
+
+.dock-brand {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px 4px 2px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 140ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.dock-brand-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.dock-brand-text {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: #121315;
+  white-space: nowrap;
 }
 
 .year-tabs,
 .month-tabs {
+  position: relative;
   display: flex;
   align-items: center;
   overflow-x: auto;
-  padding: 0 12px;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -166,29 +332,72 @@ watch([activeYear, activeMonth], async () => {
 }
 
 .year-tabs {
-  height: 36px;
-  gap: 16px;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px 0;
 }
 
 .month-tabs {
   height: 32px;
-  gap: 14px;
-  border-top: 1px solid rgba(0, 0, 0, 0.04);
+  gap: 6px;
+  padding: 0 10px;
+  border-top: 0.5px solid rgba(18, 19, 21, 0.06);
+}
+
+.year-indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 24px;
+  margin-top: -12px;
+  border-radius: 9999px;
+  background: rgba(18, 19, 21, 0.09);
+  pointer-events: none;
+  transition:
+    transform 280ms var(--ease-out),
+    width 280ms var(--ease-out);
+}
+
+.month-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 9999px;
+  background: #121315;
+  pointer-events: none;
+  transition:
+    transform 280ms var(--ease-out),
+    width 280ms var(--ease-out);
 }
 
 .year-tab,
 .month-tab {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
   white-space: nowrap;
-  font-weight: bold;
+  font-family: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   touch-action: manipulation;
-  transition: color 0.2s ease;
+  transition:
+    color 180ms ease,
+    transform 120ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.94);
+  }
 }
 
 .year-tab {
-  font-size: 13px;
-  color: rgba(0, 0, 0, 0.35);
+  padding: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1;
+  color: rgba(18, 19, 21, 0.42);
 
   &.active {
     color: #121315;
@@ -196,19 +405,21 @@ watch([activeYear, activeMonth], async () => {
 }
 
 .month-tab {
+  padding: 4px 6px;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.35);
-  padding-bottom: 2px;
+  line-height: 1;
+  color: rgba(18, 19, 21, 0.42);
 
   &.active {
     color: #121315;
-    border-bottom: 2px solid #121315;
   }
 }
 
 .month-slide-enter-active,
 .month-slide-leave-active {
-  transition: all 0.25s ease;
+  transition:
+    opacity 220ms var(--ease-out),
+    max-height 220ms var(--ease-out);
 }
 
 .month-slide-enter-from,
@@ -221,5 +432,12 @@ watch([activeYear, activeMonth], async () => {
 .month-slide-leave-from {
   opacity: 1;
   max-height: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-indicator,
+  .month-indicator {
+    transition: none;
+  }
 }
 </style>
