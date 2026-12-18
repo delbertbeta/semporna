@@ -35,8 +35,9 @@ const dayJsObj = computed(() => dayjs(props.item.date));
   left: 0;
   height: 100%;
   width: 100%;
-  background-color: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(32px);
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 
   &.v-enter-active,
   &.v-leave-active {

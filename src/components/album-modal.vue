@@ -712,8 +712,8 @@ const handleLivePhotoReplay = () => {
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
     0 4px 16px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .desktop-dot-btn {
@@ -839,12 +839,10 @@ const handleLivePhotoReplay = () => {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(18, 18, 20, 0.44);
+  background: rgba(18, 18, 22, 0.62);
   box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
-    0 4px 14px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+    0 4px 14px rgba(0, 0, 0, 0.24);
   border: none;
   color: rgba(255, 255, 255, 0.94);
   display: flex;
@@ -939,12 +937,12 @@ const handleLivePhotoReplay = () => {
 
   &.expanded {
     padding: 14px 16px;
-    background: rgba(20, 20, 24, 0.78);
+    background: rgba(20, 20, 24, 0.86);
     box-shadow:
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
       0 14px 36px rgba(0, 0, 0, 0.48);
-    backdrop-filter: blur(24px) saturate(150%);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 
     .mobile-caption-title {
       text-shadow: none;

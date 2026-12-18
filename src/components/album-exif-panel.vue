@@ -186,12 +186,12 @@ const emit = defineEmits<{
   .exif-panel-card {
     width: 100%;
     border-radius: 16px;
-    background: rgba(22, 22, 26, 0.82);
+    background: rgba(20, 20, 24, 0.88);
     box-shadow:
       inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
       0 16px 40px rgba(0, 0, 0, 0.48);
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .exif-panel-time {

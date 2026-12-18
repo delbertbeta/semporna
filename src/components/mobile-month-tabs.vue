@@ -286,10 +286,10 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     z-index: 20;
-    background: rgba(245, 243, 240, 0.86);
+    background: rgba(245, 243, 240, 0.9);
     border-bottom-color: rgba(18, 19, 21, 0.1);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 }
 

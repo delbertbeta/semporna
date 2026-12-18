@@ -339,7 +339,6 @@ onUnmounted(() => {
   justify-content: center;
   align-items: center;
   background-color: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(16px);
   cursor: pointer;
   opacity: 0;
   transition:

@@ -1,5 +1,9 @@
 <template>
-  <div class="scroll-wrapper" @scroll="handleScroll">
+  <div
+    class="scroll-wrapper"
+    :class="{ 'scroll-locked': !isMobile && isAnyModalOpen }"
+    @scroll="handleScroll"
+  >
     <mobile-banner-brand v-if="isMobile" />
     <full-screen-banner />
     <mobile-month-tabs v-if="isMobile" />
@@ -13,6 +17,8 @@ import ImageList from './image-list.vue';
 import FullScreenBanner from './full-screen-banner.vue';
 import MobileBannerBrand from './mobile-banner-brand.vue';
 import { useAlbumStore } from '@/store/album';
+import { useAppStore } from '@/store';
+import { storeToRefs } from 'pinia';
 import { throttle } from 'lodash-es';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 import MobileMonthTabs from './mobile-month-tabs.vue';
@@ -20,6 +26,8 @@ import { useThemeColor } from '@/composables/useThemeColor';
 import { HOME_THEME_COLOR } from '@/utils/browser-theme';
 
 const store = useAlbumStore();
+const appStore = useAppStore();
+const { isAnyModalOpen } = storeToRefs(appStore);
 const { isMobile, scrollOffset } = useScrollOffset();
 
 useThemeColor(computed(() => (isMobile.value ? '' : HOME_THEME_COLOR)));
@@ -86,6 +94,10 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   overflow-y: auto;
+
+  &.scroll-locked {
+    overflow-y: hidden;
+  }
 }
 
 .fade-in {

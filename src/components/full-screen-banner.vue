@@ -4,6 +4,7 @@
     :class="{
       'is-mobile-banner-transitioning': isBannerTransitioning,
       'is-mobile-banner-swiping': isBannerSwiping,
+      'no-blur': isAnyModalOpen,
     }"
   >
     <swiper
@@ -305,7 +306,8 @@ onUnmounted(() => {
   border-radius: 4px 4px 0 0;
   background: rgba(255, 255, 255, 0.5);
   mix-blend-mode: hard-light;
-  backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   mask-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 1) 0%,
@@ -313,6 +315,16 @@ onUnmounted(() => {
     rgba(0, 0, 0, 0) 100%
   );
   pointer-events: none;
+}
+
+.swiper-slide-active .info-tag-backdrop {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.full-screen-banner.no-blur .info-tag-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .scroll-down {
@@ -364,7 +376,6 @@ onUnmounted(() => {
   justify-content: center;
   align-items: center;
   background-color: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(32px);
   cursor: pointer;
   transition:
     background-color 160ms ease,
@@ -532,9 +543,9 @@ onUnmounted(() => {
     border-radius: 0;
     transform: scaleY(0.5);
     transform-origin: bottom center;
-    background: rgba(18, 19, 21, 0.26);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: rgba(18, 19, 21, 0.32);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     mix-blend-mode: initial;
     mask-image: linear-gradient(
       to top,
@@ -555,6 +566,8 @@ onUnmounted(() => {
   .swiper-slide-active .info-tag-backdrop {
     opacity: 1;
     transform: scaleY(1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     transition-delay: 0.2s, 0.2s;
   }
 

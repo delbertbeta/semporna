@@ -9,6 +9,7 @@
   <transition
     name="mobile-modal"
     :duration="{ enter: 400, leave: 320 }"
+    @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
     <div class="mobile-modal-container" v-if="visible">
@@ -30,6 +31,8 @@ const props = defineProps<{
 const scrollLockState = {
   locked: false,
   darkBackdropApplied: false,
+  homeStageHidden: false,
+  homeStageVisibility: '',
   scrollY: 0,
   htmlOverflow: '',
   htmlOverscrollBehavior: '',
@@ -100,7 +103,32 @@ const lockDocumentScroll = () => {
   body.style.width = '100%';
 };
 
+const hideUnderlyingHomeStage = () => {
+  if (scrollLockState.homeStageHidden || typeof document === 'undefined') {
+    return;
+  }
+  const stage = document.querySelector('.home-stage') as HTMLElement | null;
+  if (!stage) {
+    return;
+  }
+  scrollLockState.homeStageVisibility = stage.style.visibility;
+  stage.style.visibility = 'hidden';
+  scrollLockState.homeStageHidden = true;
+};
+
+const restoreUnderlyingHomeStage = () => {
+  if (!scrollLockState.homeStageHidden || typeof document === 'undefined') {
+    return;
+  }
+  const stage = document.querySelector('.home-stage') as HTMLElement | null;
+  if (stage) {
+    stage.style.visibility = scrollLockState.homeStageVisibility;
+  }
+  scrollLockState.homeStageHidden = false;
+};
+
 const unlockDocumentScroll = () => {
+  restoreUnderlyingHomeStage();
   restoreDocumentBackdrop();
 
   if (!scrollLockState.locked || typeof window === 'undefined') {
@@ -123,6 +151,12 @@ const unlockDocumentScroll = () => {
   scrollLockState.locked = false;
 };
 
+const handleAfterEnter = () => {
+  if (props.visible) {
+    hideUnderlyingHomeStage();
+  }
+};
+
 const handleAfterLeave = () => {
   unlockDocumentScroll();
 };
@@ -134,6 +168,7 @@ watch(
       applyDarkDocumentBackdrop();
       lockDocumentScroll();
     } else {
+      restoreUnderlyingHomeStage();
       restoreDocumentBackdrop();
     }
   },

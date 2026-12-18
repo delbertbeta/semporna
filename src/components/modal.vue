@@ -155,10 +155,11 @@ const handleAfterLeave = () => {
     right: 0;
     bottom: 0;
     left: 0;
-    background: rgba(223, 223, 223, 0.6);
+    background: rgba(223, 223, 223, 0.68);
     z-index: 2;
     opacity: 1;
-    backdrop-filter: blur(32px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   &.hero-flipping .card-block,

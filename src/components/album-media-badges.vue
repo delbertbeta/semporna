@@ -239,12 +239,12 @@ defineExpose({
 .live-pill {
   height: 30px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.24);
+  background: rgba(18, 18, 22, 0.48);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
     0 4px 16px rgba(0, 0, 0, 0.14);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: rgba(255, 255, 255, 0.92);
   display: inline-flex;
   align-items: center;
@@ -263,10 +263,12 @@ defineExpose({
 
 .media-badges-row.mobile .live-pill {
   height: 28px;
-  background: rgba(18, 18, 20, 0.44);
+  background: rgba(18, 18, 22, 0.58);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
     0 4px 14px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .live-replay-trigger,
@@ -325,12 +327,12 @@ defineExpose({
   min-width: 148px;
   padding: 5px;
   border-radius: 12px;
-  background: rgba(24, 24, 26, 0.74);
+  background: rgba(22, 22, 26, 0.86);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
     0 12px 32px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transform-origin: top left;
   display: flex;
   flex-direction: column;
@@ -389,12 +391,12 @@ defineExpose({
   height: 30px;
   padding: 0 10px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.24);
+  background: rgba(18, 18, 22, 0.48);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
     0 4px 16px rgba(0, 0, 0, 0.14);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: rgba(255, 255, 255, 0.88);
   font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui,
@@ -411,10 +413,12 @@ defineExpose({
   height: 28px;
   padding: 0 9px;
   font-size: 10px;
-  background: rgba(18, 18, 20, 0.44);
+  background: rgba(18, 18, 22, 0.58);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
     0 4px 14px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .live-dropdown-enter-active {
