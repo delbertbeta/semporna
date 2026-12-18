@@ -58,7 +58,7 @@ import { storeToRefs } from 'pinia';
 import { useAppStore } from '@/store';
 
 const FLIP_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const MAX_HOLD_MS = 450;
+const MAX_HOLD_MS = 1200;
 
 const appStore = useAppStore();
 const { heroFlight, heroPhase, modalImageReady } = storeToRefs(appStore);
@@ -69,6 +69,8 @@ const cardRef = ref<HTMLDivElement | null>(null);
 let activeAnimation: Animation | null = null;
 let fadeAnimation: Animation | null = null;
 let holdTimer: ReturnType<typeof setTimeout> | null = null;
+let handoffRaf: number | null = null;
+let fadingOutToken: number | null = null;
 
 const cardStyle = computed(() => {
   const flight = heroFlight.value;
@@ -102,9 +104,14 @@ const frontFrameStyle = computed(() => {
 });
 
 const clearTimersAndAnimations = () => {
+  fadingOutToken = null;
   if (holdTimer) {
     clearTimeout(holdTimer);
     holdTimer = null;
+  }
+  if (handoffRaf !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(handoffRaf);
+    handoffRaf = null;
   }
   if (activeAnimation) {
     activeAnimation.cancel();
@@ -116,28 +123,51 @@ const clearTimersAndAnimations = () => {
   }
 };
 
-const fadeOutAndFinishEnter = (token: number) => {
+const fadeOutAndFinishEnter = async (token: number) => {
+  if (fadingOutToken === token) {
+    return;
+  }
+  fadingOutToken = token;
+
   if (holdTimer) {
     clearTimeout(holdTimer);
     holdTimer = null;
   }
 
-  const overlay = overlayRef.value;
-  if (!overlay || typeof overlay.animate !== 'function') {
-    appStore.finishHeroEnter(token);
+  await nextTick();
+  if (heroFlight.value?.token !== token) {
     return;
   }
 
-  fadeAnimation = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 80,
-    easing: 'ease-out',
-    fill: 'forwards',
-  });
+  const startFade = () => {
+    handoffRaf = null;
+    if (heroFlight.value?.token !== token) {
+      return;
+    }
 
-  fadeAnimation.onfinish = () => {
-    fadeAnimation = null;
-    appStore.finishHeroEnter(token);
+    const overlay = overlayRef.value;
+    if (!overlay || typeof overlay.animate !== 'function') {
+      appStore.finishHeroEnter(token);
+      return;
+    }
+
+    fadeAnimation = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 80,
+      easing: 'ease-out',
+      fill: 'forwards',
+    });
+
+    fadeAnimation.onfinish = () => {
+      fadeAnimation = null;
+      appStore.finishHeroEnter(token);
+    };
   };
+
+  if (typeof requestAnimationFrame === 'function') {
+    handoffRaf = requestAnimationFrame(startFade);
+  } else {
+    startFade();
+  }
 };
 
 watch(

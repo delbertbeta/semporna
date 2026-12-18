@@ -9,6 +9,7 @@
     <div
       class="modal-container"
       :class="{
+        'hero-active': heroMode && heroActive,
         'hero-flipping': heroMode && heroFlipping,
         'hero-leaving': heroMode && heroLeaving,
       }"
@@ -198,7 +199,7 @@ const handleAfterLeave = () => {
     transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  &:not(.hero-flipping) .card-block {
+  &:not(.hero-active) .card-block {
     transition:
       opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -210,7 +211,7 @@ const handleAfterLeave = () => {
     transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  &:not(.hero-leaving) .card-block {
+  &:not(.hero-active) .card-block {
     transition:
       opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -222,7 +223,7 @@ const handleAfterLeave = () => {
     opacity: 0;
   }
 
-  &:not(.hero-flipping) .card-block {
+  &:not(.hero-active) .card-block {
     opacity: 0;
     transform: scale(0.95);
   }
@@ -233,7 +234,7 @@ const handleAfterLeave = () => {
     opacity: 0;
   }
 
-  &:not(.hero-leaving) .card-block {
+  &:not(.hero-active) .card-block {
     opacity: 0;
     transform: scale(0.93);
   }

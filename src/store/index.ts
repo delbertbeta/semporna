@@ -250,9 +250,6 @@ export const useAppStore = defineStore('app', () => {
     if (content.description !== undefined) {
       heroFlight.value.description = content.description;
     }
-    if (content.photoSrc) {
-      heroFlight.value.backSrc = content.photoSrc;
-    }
   };
 
   const notifyModalImageReady = () => {
