@@ -252,26 +252,22 @@ onUnmounted(() => {
 
 .mobile-month-tabs {
   position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  top: 0;
   z-index: 10;
-  margin: 10px 12px 2px;
-  border-radius: 16px;
-  background: rgba(245, 243, 240, 0.68);
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
-    0 2px 10px rgba(18, 19, 21, 0.04);
+  margin: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-radius: 0;
+  background: rgba(245, 243, 240, 0.84);
+  border-bottom: 0.5px solid rgba(18, 19, 21, 0.08);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   transition:
     background-color 220ms var(--ease-out),
-    box-shadow 240ms var(--ease-out),
-    transform 240ms var(--ease-out);
+    border-color 220ms var(--ease-out);
 
   &.is-docked {
-    background: rgba(245, 243, 240, 0.78);
-    box-shadow:
-      inset 0 0 0 0.5px rgba(255, 255, 255, 0.72),
-      0 10px 28px rgba(18, 19, 21, 0.12);
+    background: rgba(245, 243, 240, 0.88);
+    border-bottom-color: rgba(18, 19, 21, 0.1);
   }
 }
 
@@ -279,7 +275,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   height: 38px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 
 .dock-brand {
@@ -367,7 +363,7 @@ onUnmounted(() => {
 .month-tabs {
   height: 32px;
   gap: 6px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-top: 0.5px solid rgba(18, 19, 21, 0.06);
 }
 
