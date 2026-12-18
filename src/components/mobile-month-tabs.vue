@@ -10,6 +10,8 @@
       <button
         type="button"
         class="dock-brand"
+        :class="{ visible: isDocked }"
+        :tabindex="isDocked ? 0 : -1"
         aria-label="返回顶部"
         @click="scrollToTop"
       >
@@ -18,7 +20,6 @@
           src="../assets/img/logo.png"
           alt="Delbert & Shyrii logo"
         />
-        <span class="dock-brand-text">Delbert &amp; Shyrii</span>
       </button>
 
       <div class="year-tabs" ref="yearTabsRef">
@@ -277,45 +278,70 @@ onUnmounted(() => {
 .tabs-top-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   height: 38px;
   padding: 0 10px;
 }
 
 .dock-brand {
-  flex-shrink: 0;
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 0;
+  opacity: 0;
+  margin-right: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: transparent;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 6px 4px 2px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
+  justify-content: center;
   cursor: pointer;
+  pointer-events: none;
   touch-action: manipulation;
+  transform: scale(0.75);
   transition:
+    max-width 260ms var(--ease-out),
+    margin-right 260ms var(--ease-out),
+    padding-right 260ms var(--ease-out),
     opacity 200ms var(--ease-out),
-    transform 140ms var(--ease-out);
+    transform 240ms var(--ease-out);
 
-  &:active {
-    transform: scale(0.95);
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 1px;
+    height: 14px;
+    transform: translateY(-50%);
+    background: rgba(18, 19, 21, 0.12);
+    opacity: 0;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  &.visible {
+    max-width: 34px;
+    margin-right: 8px;
+    padding-right: 8px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+
+    &::after {
+      opacity: 1;
+    }
+  }
+
+  &.visible:active {
+    transform: scale(0.9);
   }
 }
 
 .dock-brand-logo {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   flex: 0 0 auto;
-}
-
-.dock-brand-text {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  color: #121315;
-  white-space: nowrap;
 }
 
 .year-tabs,
@@ -332,8 +358,9 @@ onUnmounted(() => {
 }
 
 .year-tabs {
+  flex: 1 1 auto;
   min-width: 0;
-  gap: 2px;
+  gap: 4px;
   padding: 2px 0;
 }
 

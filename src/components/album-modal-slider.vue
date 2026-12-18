@@ -27,27 +27,29 @@
             theme="black"
           />
           <div class="swiper-zoom-container">
-            <img
-              v-show="imageLoadedState[photo.id!]"
-              @load="imageLoadedState[photo.id!] = true"
-              :id="`image-id-${photo.id}`"
-              class="album-modal-img max-h-full max-w-full h-full w-full"
-              :class="[
-                props.cover ? 'object-cover' : 'object-contain',
-                { 'is-hero-hidden': hideImageForHero && idx === currentSlideIndex },
-              ]"
-              :src="photo.image.objectPath"
-            />
-            <live-photo-preview
-              v-if="photo.image.livePhoto"
-              :photo="photo"
-              :active="idx === currentSlideIndex"
-              :muted="livePhotoMuted"
-              :autoplay="livePhotoAutoplay"
-              :play-signal="livePhotoPlaySignal"
-              :cover="props.cover"
-              @playing-change="handleLivePhotoPlayingChange(idx, $event)"
-            />
+            <div class="swiper-zoom-target album-modal-media-stage">
+              <img
+                v-show="imageLoadedState[photo.id!]"
+                @load="imageLoadedState[photo.id!] = true"
+                :id="`image-id-${photo.id}`"
+                class="album-modal-img max-h-full max-w-full h-full w-full"
+                :class="[
+                  props.cover ? 'object-cover' : 'object-contain',
+                  { 'is-hero-hidden': hideImageForHero && idx === currentSlideIndex },
+                ]"
+                :src="photo.image.objectPath"
+              />
+              <live-photo-preview
+                v-if="photo.image.livePhoto"
+                :photo="photo"
+                :active="idx === currentSlideIndex"
+                :muted="livePhotoMuted"
+                :autoplay="livePhotoAutoplay"
+                :play-signal="livePhotoPlaySignal"
+                :cover="props.cover"
+                @playing-change="handleLivePhotoPlayingChange(idx, $event)"
+              />
+            </div>
           </div>
         </div>
       </swiper-slide>
@@ -306,6 +308,15 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   height: 100%;
+}
+
+.album-modal-media-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .album-modal-img.is-hero-hidden {
