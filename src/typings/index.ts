@@ -47,6 +47,9 @@ export interface AlbumModel {
   date: string;
   mainArea: string;
   subArea: string;
+  unifiedCaption?: boolean;
+  captionTitle?: string;
+  captionDescription?: string;
 }
 
 export type AlbumRes = AlbumModel & {

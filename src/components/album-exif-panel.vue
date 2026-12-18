@@ -29,19 +29,19 @@
       <div class="exif-divider" />
       <div class="exif-params">
         <div class="photo-params-item">
-          {{ photo?.image.exif.fNumber || 'ƒ -' }}
+          {{ formatFNumber(photo?.image.exif.fNumber) || 'ƒ -' }}
         </div>
         <div class="photo-params-item">
-          {{ photo?.image.exif.focalLength || '- mm' }}
+          {{ formatFocalLength(photo?.image.exif.focalLength) || '- mm' }}
         </div>
         <div class="photo-params-item">
-          {{ photo?.image.exif.iso || 'ISO -' }}
+          {{ formatIso(photo?.image.exif.iso) || 'ISO -' }}
         </div>
         <div class="photo-params-item">
-          {{ photo?.image.exif.ev || '- ev' }}
+          {{ formatEv(photo?.image.exif.ev) || '- ev' }}
         </div>
         <div class="photo-params-item">
-          {{ photo?.image.exif.exposureTime || '- s' }}
+          {{ formatExposureTime(photo?.image.exif.exposureTime) || '- s' }}
         </div>
       </div>
     </div>
@@ -53,6 +53,13 @@ import { ref } from 'vue';
 import type { IconControls } from '@animateicons/vue';
 import { CameraIcon, XIcon } from '@animateicons/vue/lucide';
 import { AlbumRes } from '@/typings';
+import {
+  formatEv,
+  formatExposureTime,
+  formatFNumber,
+  formatFocalLength,
+  formatIso,
+} from '@/utils/exif';
 
 const closeIconRef = ref<IconControls | null>(null);
 
@@ -117,6 +124,7 @@ const emit = defineEmits<{
   font-size: 13px;
   font-weight: 500;
   color: #20262e;
+  font-variant-numeric: tabular-nums;
 }
 
 .photo-params-item {

@@ -144,7 +144,7 @@
         <div class="peek-handle" />
         <div class="peek-content">
           <span class="peek-title">
-            {{ currentPhoto?.title || displayAlbum?.mainArea }}
+            {{ activeCaptionTitle || displayAlbum?.mainArea }}
           </span>
         </div>
       </div>
@@ -159,10 +159,10 @@
               class="mobile-stamp-full"
               :width="104"
             />
-            <div class="mobile-info-title">{{ currentPhoto?.title }}</div>
+            <div class="mobile-info-title">{{ activeCaptionTitle }}</div>
           </div>
           <div class="mobile-info-desc-scroll">
-            <div class="mobile-info-desc">{{ currentPhoto?.description }}</div>
+            <div class="mobile-info-desc">{{ activeCaptionDescription }}</div>
           </div>
         </div>
       </transition>
@@ -342,6 +342,16 @@ const displayAlbum = computed<AlbumRes | null>(() => {
     photos: [],
   };
 });
+const activeCaptionTitle = computed(() =>
+  displayAlbum.value?.unifiedCaption
+    ? (displayAlbum.value.captionTitle ?? '')
+    : (currentPhoto.value?.title ?? '')
+);
+const activeCaptionDescription = computed(() =>
+  displayAlbum.value?.unifiedCaption
+    ? (displayAlbum.value.captionDescription ?? '')
+    : (currentPhoto.value?.description ?? '')
+);
 const livePhotoMuted = ref(true);
 const livePhotoAutoplay = ref(true);
 const livePhotoPlaySignal = ref(0);
@@ -537,8 +547,8 @@ const getActivePhotoImgEl = () => {
 const buildCloseSnapshot = (albumIdOverride?: string) => ({
   imgEl: getActivePhotoImgEl(),
   photoSrc: currentPhoto.value?.image.objectPath,
-  title: currentPhoto.value?.title,
-  description: currentPhoto.value?.description,
+  title: activeCaptionTitle.value,
+  description: activeCaptionDescription.value,
   mainArea: displayAlbum.value?.mainArea,
   subArea: displayAlbum.value?.subArea,
   albumId: albumIdOverride,
@@ -586,8 +596,12 @@ watch(
     currentPhoto.value = detail.photos[0];
     currentSlideIndexMobile.value = 0;
     syncHeroBackContent({
-      title: detail.photos[0].title,
-      description: detail.photos[0].description,
+      title: detail.unifiedCaption
+        ? (detail.captionTitle ?? '')
+        : detail.photos[0].title,
+      description: detail.unifiedCaption
+        ? (detail.captionDescription ?? '')
+        : detail.photos[0].description,
       photoSrc: detail.photos[0].image.objectPath,
     });
   },

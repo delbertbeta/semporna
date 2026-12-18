@@ -9,10 +9,10 @@
       <svg-icon name="stamp-full.min" class="stamp-full" :width="135" />
     </div>
     <transition name="fade" mode="out-in">
-      <div class="info-text" :key="photo?.image.id">
-        <div class="info-text-title">{{ photo?.title }}</div>
+      <div class="info-text" :key="captionKey">
+        <div class="info-text-title">{{ captionTitle }}</div>
         <div class="info-text-description">
-          {{ photo?.description }}
+          {{ captionDescription }}
         </div>
       </div>
     </transition>
@@ -20,12 +20,30 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { AlbumRes } from '@/typings';
 
-defineProps<{
+const props = defineProps<{
   photo: AlbumRes['photos'][0] | null;
   album: AlbumRes | null;
 }>();
+
+const isUnifiedCaption = computed(() => Boolean(props.album?.unifiedCaption));
+const captionKey = computed(() =>
+  isUnifiedCaption.value
+    ? `unified-${props.album?.id ?? ''}`
+    : (props.photo?.image.id ?? props.photo?.id ?? 'empty')
+);
+const captionTitle = computed(() =>
+  isUnifiedCaption.value
+    ? (props.album?.captionTitle ?? '')
+    : (props.photo?.title ?? '')
+);
+const captionDescription = computed(() =>
+  isUnifiedCaption.value
+    ? (props.album?.captionDescription ?? '')
+    : (props.photo?.description ?? '')
+);
 </script>
 
 <style lang="less" scoped>
