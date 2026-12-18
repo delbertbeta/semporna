@@ -56,9 +56,8 @@ const { isStagePushedBack } = storeToRefs(appStore);
 @media (max-width: 768px) {
   .home-container {
     height: auto;
-    min-height: 100%;
+    min-height: 100dvh;
     background-color: #f5f3f0;
-    isolation: isolate;
 
     &:before {
       z-index: 0;
@@ -68,7 +67,7 @@ const { isStagePushedBack } = storeToRefs(appStore);
   .home-stage,
   .home-stage.is-pushed-back {
     height: auto;
-    min-height: 100%;
+    min-height: 100dvh;
     z-index: 1;
     transform: none;
     transition: none;

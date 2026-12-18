@@ -4,30 +4,24 @@
 /**
  * global
  */
- body {
+body {
   font-family: "Quicksand";
   background-color: @ui-bg-color;
   margin: 0;
-  height: 100%;
-  width: 100%;
 }
 
-html, #root {
-  height: 100%;
-  width: 100%;
-}
-
-@media (max-width: 768px) {
+@media (min-width: 769px) {
   html,
   body,
   #root {
-    height: auto;
-    min-height: 100%;
+    height: 100%;
+    width: 100%;
   }
+}
 
-  html,
+@media (max-width: 768px) {
   body {
-    background-color: transparent;
+    background-color: #f5f3f0;
   }
 }
 

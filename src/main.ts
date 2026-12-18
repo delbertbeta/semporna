@@ -4,19 +4,14 @@ import App from './App.vue';
 import { createPinia } from 'pinia';
 import router from './router';
 import SvgIconPlugin from './plugins/svg-icon';
-import {
-  ensureViewportFitCover,
-  initializeBrowserTheme,
-} from './utils/browser-theme';
+import { initializeBrowserTheme } from './utils/browser-theme';
 import './app.css';
 // import AMap from './plugins/amap.js';
 
 const pinia = createPinia();
 
 if (typeof document !== 'undefined') {
-  if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-    ensureViewportFitCover(document);
-  } else {
+  if (typeof window === 'undefined' || window.innerWidth > 768) {
     initializeBrowserTheme(document);
   }
 }
