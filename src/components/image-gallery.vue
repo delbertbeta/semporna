@@ -8,7 +8,7 @@
 </template>
 
 <script lang="ts" setup>
-import { watch, onUnmounted } from 'vue';
+import { computed, watch, onUnmounted } from 'vue';
 import ImageList from './image-list.vue';
 import FullScreenBanner from './full-screen-banner.vue';
 import MobileBannerBrand from './mobile-banner-brand.vue';
@@ -22,7 +22,7 @@ import { HOME_THEME_COLOR } from '@/utils/browser-theme';
 const store = useAlbumStore();
 const { isMobile, scrollOffset } = useScrollOffset();
 
-useThemeColor(HOME_THEME_COLOR);
+useThemeColor(computed(() => (isMobile.value ? '' : HOME_THEME_COLOR)));
 
 const handleScroll = throttle(() => {
   const imageItems = document.querySelectorAll(
@@ -106,9 +106,10 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .scroll-wrapper {
+    position: relative;
     height: auto;
     overflow-y: unset;
-    padding-bottom: @safe-area-bottom;
+    padding-bottom: calc(@safe-area-bottom + 72px);
     box-sizing: border-box;
   }
 }

@@ -143,9 +143,10 @@ watch([activeYear, activeMonth], async () => {
 <style lang="less" scoped>
 .mobile-month-tabs {
   position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + 46px);
+  top: 0;
   z-index: 10;
-  background: rgba(245, 243, 240, 0.86);
+  padding-top: env(safe-area-inset-top, 0px);
+  background: rgba(245, 243, 240, 0.8);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);

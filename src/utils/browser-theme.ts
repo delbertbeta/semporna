@@ -12,6 +12,7 @@ type MetaElementLike = {
   content: string;
   name?: string;
   setAttribute?: (name: string, value: string) => void;
+  remove?: () => void;
 };
 
 type DocumentLike = {
@@ -108,7 +109,16 @@ const getActiveThemeColor = () => {
 };
 
 export const syncDocumentThemeColor = (doc: DocumentLike) => {
-  setMetaContent(doc, THEME_COLOR_META_NAME, getActiveThemeColor());
+  const activeColor = getActiveThemeColor();
+  if (!activeColor) {
+    const existingMeta = asMetaElement(
+      doc.querySelector(getMetaSelector(THEME_COLOR_META_NAME))
+    );
+    existingMeta?.remove?.();
+    return;
+  }
+
+  setMetaContent(doc, THEME_COLOR_META_NAME, activeColor);
 };
 
 export const createThemeColorLayer = () => {

@@ -19,33 +19,37 @@ const { isAnyModalOpen } = storeToRefs(appStore);
 
 <style lang="less" scoped>
 .mobile-banner-brand {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 24;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
-  padding-bottom: 10px;
-  background: rgba(245, 243, 240, 0.94);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border-bottom: 0.5px solid rgba(0, 0, 0, 0.05);
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 9999px;
+  background: rgba(245, 243, 240, 0.72);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.5),
+    0 4px 16px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
 .mobile-banner-brand-logo {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   flex: 0 0 auto;
-  margin-left: -22px;
 }
 
 .mobile-banner-brand-text {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
+  color: #121315;
+  white-space: nowrap;
 }
 </style>
