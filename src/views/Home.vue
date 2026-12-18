@@ -54,8 +54,18 @@ const { isStagePushedBack } = storeToRefs(appStore);
 }
 
 @media (max-width: 768px) {
+  .home-container {
+    background-color: #f5f3f0;
+    isolation: isolate;
+
+    &:before {
+      z-index: 0;
+    }
+  }
+
   .home-stage,
   .home-stage.is-pushed-back {
+    z-index: 1;
     transform: none;
     transition: none;
   }

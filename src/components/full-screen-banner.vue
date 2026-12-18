@@ -432,7 +432,7 @@ onUnmounted(() => {
     height: 100svh;
     display: block;
     box-sizing: border-box;
-    padding-top: 0;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 46px);
   }
 
   .full-screen-banner-slider {

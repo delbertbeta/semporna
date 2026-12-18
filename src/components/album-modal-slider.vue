@@ -365,6 +365,12 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
+  .album-modal-slider-item {
+    box-sizing: border-box;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  }
+
   .mobile-zoom-active {
     overflow: visible;
 

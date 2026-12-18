@@ -1,9 +1,14 @@
 <!-- src/components/mobile-modal-wrapper.vue -->
 <template>
+  <Teleport to="body">
+    <template v-if="visible">
+      <div class="mobile-safari-edge-shim mobile-safari-edge-shim--top" aria-hidden="true" />
+      <div class="mobile-safari-edge-shim mobile-safari-edge-shim--bottom" aria-hidden="true" />
+    </template>
+  </Teleport>
   <transition
     name="mobile-modal"
     :duration="{ enter: 400, leave: 320 }"
-    @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
     <div class="mobile-modal-container" v-if="visible">
@@ -29,6 +34,7 @@ const scrollLockState = {
   htmlOverflow: '',
   htmlOverscrollBehavior: '',
   htmlBackgroundColor: '',
+  htmlColorScheme: '',
   bodyOverflow: '',
   bodyBackgroundColor: '',
   bodyPosition: '',
@@ -45,8 +51,10 @@ const applyDarkDocumentBackdrop = () => {
   }
   const { body, documentElement } = document;
   scrollLockState.htmlBackgroundColor = documentElement.style.backgroundColor;
+  scrollLockState.htmlColorScheme = documentElement.style.colorScheme;
   scrollLockState.bodyBackgroundColor = body.style.backgroundColor;
   documentElement.style.backgroundColor = '#000000';
+  documentElement.style.colorScheme = 'dark';
   body.style.backgroundColor = '#000000';
   scrollLockState.darkBackdropApplied = true;
 };
@@ -57,6 +65,7 @@ const restoreDocumentBackdrop = () => {
   }
   const { body, documentElement } = document;
   documentElement.style.backgroundColor = scrollLockState.htmlBackgroundColor;
+  documentElement.style.colorScheme = scrollLockState.htmlColorScheme;
   body.style.backgroundColor = scrollLockState.bodyBackgroundColor;
   scrollLockState.darkBackdropApplied = false;
 };
@@ -114,12 +123,6 @@ const unlockDocumentScroll = () => {
   scrollLockState.locked = false;
 };
 
-const handleAfterEnter = () => {
-  if (props.visible) {
-    applyDarkDocumentBackdrop();
-  }
-};
-
 const handleAfterLeave = () => {
   unlockDocumentScroll();
 };
@@ -128,6 +131,7 @@ watch(
   () => props.visible,
   (visible) => {
     if (visible) {
+      applyDarkDocumentBackdrop();
       lockDocumentScroll();
     } else {
       restoreDocumentBackdrop();
@@ -151,14 +155,15 @@ onUnmounted(() => {
   background: #000000;
   overflow: hidden;
   overscroll-behavior: contain;
-  will-change: transform;
 }
 
 .mobile-modal-enter-active {
+  will-change: transform;
   transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .mobile-modal-leave-active {
+  will-change: transform;
   transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -170,6 +175,7 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .mobile-modal-enter-active,
   .mobile-modal-leave-active {
+    will-change: auto;
     transition: opacity 200ms ease;
   }
 
@@ -178,5 +184,25 @@ onUnmounted(() => {
     transform: none;
     opacity: 0;
   }
+}
+</style>
+
+<style lang="less">
+.mobile-safari-edge-shim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background-color: #000000;
+  pointer-events: none;
+  z-index: 101;
+}
+
+.mobile-safari-edge-shim--top {
+  top: 0;
+}
+
+.mobile-safari-edge-shim--bottom {
+  bottom: 0;
 }
 </style>
