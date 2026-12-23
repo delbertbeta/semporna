@@ -50,13 +50,37 @@ const captionDescription = computed(() =>
 @import '../assets/less/variant.less';
 
 .inner-info-container {
+  position: relative;
   height: 100%;
   width: 100%;
   padding: 38px 50px 42px;
   display: flex;
   flex-direction: column;
-
   box-sizing: border-box;
+  color: #23201b;
+  background-color: #f6f2e9;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.048'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #faf7f0 0%, #f5f0e5 55%, #efe9dc 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    inset 0 -1px 0 rgba(70, 58, 44, 0.12);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 24px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgba(46, 38, 28, 0.11) 0%,
+      rgba(46, 38, 28, 0.035) 38%,
+      rgba(46, 38, 28, 0) 100%
+    );
+  }
 }
 
 .info-header {
@@ -119,16 +143,18 @@ const captionDescription = computed(() =>
   font-size: 24px;
   line-height: 1.3;
   text-underline-offset: 16px;
-  text-decoration: underline;
+  text-decoration: underline rgba(72, 62, 48, 0.38);
   text-decoration-thickness: 1px;
   font-weight: bold;
   margin-bottom: 24px;
+  color: #23201b;
 }
 
 .info-text-description {
   font-size: 16px;
   line-height: 3;
   text-underline-offset: 16px;
-  text-decoration: underline #999;
+  text-decoration: underline rgba(116, 104, 86, 0.36);
+  color: #2c2822;
 }
 </style>

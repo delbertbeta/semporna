@@ -124,7 +124,7 @@ const dayJsObj = computed(() => dayjs(props.item.date));
   width: 100%;
   height: 1.5px;
   border-radius: 1px;
-  background-color: rgba(92, 82, 68, 0.16);
+  background-color: rgba(15, 23, 42, 0.13);
 
   &--short {
     width: 68%;

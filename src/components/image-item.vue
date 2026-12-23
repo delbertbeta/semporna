@@ -46,9 +46,6 @@
       </template>
 
       <div class="book-cover">
-        <div v-if="bookEnabled" class="book-cover-spine" aria-hidden="true" />
-        <div v-if="bookEnabled" class="book-cover-sheen" aria-hidden="true" />
-
         <img
           ref="imgRef"
           class="image sdr-limit"
@@ -142,8 +139,6 @@ const handleItemClick = () => {
     .book-shadow,
     .book-back-board,
     .book-page,
-    .book-cover-spine,
-    .book-cover-sheen,
     .book-cover-caption {
       opacity: 0 !important;
       transition: opacity 80ms ease-out !important;
@@ -183,7 +178,7 @@ const handleItemClick = () => {
     right: 6px;
     top: 52%;
     bottom: -2px;
-    background: rgba(44, 38, 30, 0.16);
+    background: rgba(15, 23, 42, 0.1);
     filter: blur(5px);
   }
 
@@ -192,7 +187,7 @@ const handleItemClick = () => {
     right: 2px;
     top: 10px;
     bottom: -6px;
-    background: rgba(44, 38, 30, 0.09);
+    background: rgba(15, 23, 42, 0.06);
     filter: blur(18px);
   }
 }
@@ -204,9 +199,9 @@ const handleItemClick = () => {
   .book-shadow-contact {
     left: 4px;
     right: 8px;
-    top: 46%;
+    top: 48%;
     bottom: -10px;
-    background: rgba(44, 38, 30, 0.2);
+    background: rgba(15, 23, 42, 0.13);
     filter: blur(12px);
   }
 
@@ -214,9 +209,9 @@ const handleItemClick = () => {
     left: -2px;
     right: -2px;
     top: 16px;
-    bottom: -22px;
-    background: rgba(44, 38, 30, 0.13);
-    filter: blur(34px);
+    bottom: -20px;
+    background: rgba(15, 23, 42, 0.09);
+    filter: blur(32px);
   }
 }
 
@@ -229,13 +224,11 @@ const handleItemClick = () => {
 
 .book-back-board {
   position: absolute;
-  inset: 0;
-  border-radius: @book-radius;
-  background: linear-gradient(160deg, #dcd6ca 0%, #cdc6b8 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(52, 44, 34, 0.2),
-    inset 1px 0 0 rgba(52, 44, 34, 0.16);
+  inset: 6px;
+  border-radius: 2px;
+  background-color: #e6e8eb;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-sizing: border-box;
   transform: translateZ(0px);
   pointer-events: none;
 }
@@ -252,25 +245,25 @@ const handleItemClick = () => {
   -webkit-backface-visibility: hidden;
   overflow: hidden;
   pointer-events: none;
-  border: 1px solid rgba(110, 98, 82, 0.16);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   box-sizing: border-box;
   transition: transform 340ms @book-close-ease;
 }
 
 .book-page--1 {
-  background: #fbf8f2;
+  background: #ffffff;
   transform: translateZ(2.4px) rotateY(0deg);
   transition-delay: 56ms;
 }
 
 .book-page--2 {
-  background: #f6f1e8;
+  background: #fafafa;
   transform: translateZ(1.8px) rotateY(0deg);
   transition-delay: 28ms;
 }
 
 .book-page--3 {
-  background: #f1ebe0;
+  background: #f4f4f5;
   transform: translateZ(1.2px) rotateY(0deg);
   transition-delay: 0ms;
 }
@@ -283,9 +276,9 @@ const handleItemClick = () => {
   opacity: 0;
   background: linear-gradient(
     90deg,
-    rgba(38, 31, 23, 0.26) 0%,
-    rgba(38, 31, 23, 0.08) 54%,
-    rgba(38, 31, 23, 0) 86%
+    rgba(15, 23, 42, 0.22) 0%,
+    rgba(15, 23, 42, 0.06) 54%,
+    rgba(15, 23, 42, 0) 85%
   );
   transition: opacity 320ms @book-close-ease;
 }
@@ -296,55 +289,13 @@ const handleItemClick = () => {
   overflow: hidden;
   padding: 20px 20px 56px 20px;
   box-sizing: border-box;
-  background-color: #f3f0ea;
-  background-image:
-    radial-gradient(rgba(74, 64, 52, 0.035) 0.7px, transparent 0.7px),
-    linear-gradient(165deg, #f6f3ee 0%, #eeebe4 100%);
-  background-size:
-    4px 4px,
-    100% 100%;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    inset 0 -1px 0 rgba(68, 58, 46, 0.14),
-    inset -1px 0 0 rgba(68, 58, 46, 0.08),
-    inset 1px 0 0 rgba(255, 255, 255, 0.55);
+  background-color: rgb(241, 241, 241);
+  border: 1px solid rgba(0, 0, 0, 0.06);
   transform-origin: 0 50%;
   transform: translateZ(3px) rotateY(0deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transition: transform 340ms @book-close-ease 84ms;
-}
-
-.book-cover-spine {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 14px;
-  pointer-events: none;
-  z-index: 2;
-  background: linear-gradient(
-    90deg,
-    rgba(64, 54, 42, 0.09) 0%,
-    rgba(255, 255, 255, 0.42) 32%,
-    rgba(64, 54, 42, 0.06) 64%,
-    rgba(255, 255, 255, 0.25) 78%,
-    transparent 100%
-  );
-}
-
-.book-cover-sheen {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0) 26%,
-    rgba(38, 31, 23, 0) 76%,
-    rgba(38, 31, 23, 0.06) 100%
-  );
 }
 
 .book-cover-caption {
@@ -391,8 +342,6 @@ const handleItemClick = () => {
   width: 100%;
   max-height: 600px;
   object-fit: cover;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(58, 48, 36, 0.07);
 
   &.is-hero-hidden {
     opacity: 0;
@@ -425,7 +374,7 @@ const handleItemClick = () => {
     transition: transform 420ms @book-open-ease 28ms;
 
     .book-page-shade {
-      opacity: 0.85;
+      opacity: 0.8;
       transition: opacity 380ms @book-open-ease 28ms;
     }
   }
@@ -435,7 +384,7 @@ const handleItemClick = () => {
     transition: transform 420ms @book-open-ease 56ms;
 
     .book-page-shade {
-      opacity: 0.65;
+      opacity: 0.6;
       transition: opacity 380ms @book-open-ease 56ms;
     }
   }
@@ -445,7 +394,7 @@ const handleItemClick = () => {
     transition: transform 420ms @book-open-ease 84ms;
 
     .book-page-shade {
-      opacity: 0.5;
+      opacity: 0.45;
       transition: opacity 380ms @book-open-ease 84ms;
     }
   }
@@ -470,10 +419,7 @@ const handleItemClick = () => {
     .book-open-state();
 
     .book-cover {
-      box-shadow:
-        0 0 0 2px rgba(43, 78, 32, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.88),
-        inset 0 -1px 0 rgba(68, 58, 46, 0.14);
+      box-shadow: 0 0 0 2px rgba(43, 78, 32, 0.45);
     }
   }
 }
@@ -515,8 +461,9 @@ const handleItemClick = () => {
 
   .book-cover {
     padding: 0;
+    border: 0;
     border-radius: 4px;
-    background: transparent;
+    background-color: transparent;
     box-shadow: none;
     transform: none;
     transition: none;
@@ -524,7 +471,6 @@ const handleItemClick = () => {
 
   .image {
     border-radius: 4px;
-    box-shadow: none;
   }
 }
 </style>

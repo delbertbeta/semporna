@@ -118,7 +118,6 @@ const handleAfterLeave = () => {
 
     .card-block {
       position: relative;
-      box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.11);
       height: 100%;
       width: 100%;
 
@@ -127,10 +126,16 @@ const handleAfterLeave = () => {
         top: 0;
         width: 100%;
         height: 100%;
-        background-color: #fff;
-        box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.11);
+        background-color: #f6f2e9;
+        border: 1px solid rgba(84, 72, 56, 0.12);
+        box-sizing: border-box;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          0 2px 6px rgba(42, 34, 24, 0.12),
+          0 18px 44px rgba(42, 34, 24, 0.16),
+          0 36px 72px rgba(42, 34, 24, 0.08);
         z-index: 101;
-        border-radius: 4px;
+        border-radius: 6px;
         overflow: hidden;
       }
 
@@ -140,10 +145,19 @@ const handleAfterLeave = () => {
         width: 100%;
         height: 100%;
         z-index: 100;
-        background-color: #f2f2f2;
+        background-color: #e7e1d5;
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+          linear-gradient(155deg, #eee8dc 0%, #e1d9c9 100%);
+        border: 1px solid rgba(84, 72, 56, 0.16);
+        box-sizing: border-box;
         transform: rotate(3deg);
-        box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.11);
-        border-radius: 4px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.62),
+          inset 0 -1px 0 rgba(64, 52, 38, 0.14),
+          0 10px 28px rgba(42, 34, 24, 0.12),
+          0 26px 56px rgba(42, 34, 24, 0.1);
+        border-radius: 6px;
         overflow: hidden;
       }
     }
@@ -155,7 +169,11 @@ const handleAfterLeave = () => {
     right: 0;
     bottom: 0;
     left: 0;
-    background: rgba(223, 223, 223, 0.68);
+    background: radial-gradient(
+      circle at 50% 44%,
+      rgba(236, 231, 223, 0.62) 0%,
+      rgba(208, 202, 192, 0.78) 100%
+    );
     z-index: 2;
     opacity: 1;
     backdrop-filter: blur(12px);
