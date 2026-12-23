@@ -160,7 +160,11 @@ export const useAppStore = defineStore('app', () => {
 
   const openAlbumModal = async (
     item: AlbumMeta,
-    options?: { el?: HTMLImageElement | null; sourceKind?: HeroSourceKind }
+    options?: {
+      el?: HTMLImageElement | null;
+      rectEl?: HTMLElement | null;
+      sourceKind?: HeroSourceKind;
+    }
   ) => {
     if (!item.id) {
       return;
@@ -169,17 +173,19 @@ export const useAppStore = defineStore('app', () => {
     const albumId = String(item.id);
     const sourceKind = options?.sourceKind ?? 'card';
     const sourceEl = options?.el ?? null;
+    const rectEl = options?.rectEl ?? sourceEl;
 
     if (
       typeof window !== 'undefined' &&
       sourceEl &&
+      rectEl &&
       window.innerWidth > MOBILE_BREAKPOINT &&
       !prefersReducedMotion()
     ) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const isMobile = false;
-      const rawRect = sourceEl.getBoundingClientRect();
+      const rawRect = rectEl.getBoundingClientRect();
       const stageScale = getCurrentStageScale();
       const sourceRect = unscaleRectFromCenter(rawRect, stageScale, vw, vh);
 
@@ -314,9 +320,14 @@ export const useAppStore = defineStore('app', () => {
       return false;
     }
 
+    const destRectEl =
+      (destMatch.el
+        .closest('.image-box')
+        ?.querySelector('.hero-rect-anchor') as HTMLElement | null) ??
+      destMatch.el;
     const stageScale = getCurrentStageScale();
     const destRect = unscaleRectFromCenter(
-      destMatch.el.getBoundingClientRect(),
+      destRectEl.getBoundingClientRect(),
       stageScale,
       vw,
       vh

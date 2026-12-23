@@ -1,18 +1,22 @@
 <template>
-  <div class="image-item-hover-meta">
-    <div class="meta-bg-container">
-      <div class="text-container">
-        <div class="stamp-month">{{ dayJsObj.format('MM') }}</div>
-        <div class="stamp-year">{{ dayJsObj.format('YYYY') }}</div>
-        <div class="top-divider" />
-        <div class="stamp-from">From:</div>
-        <div class="stamp-from-city">{{ item.mainArea }}</div>
-        <div class="stamp-from-pos">{{ item.subArea }}</div>
-        <div class="bottom-divider" />
-      </div>
-      <svg-icon name="stamp-bg" class="stamp-bg" />
+  <div class="book-postcard-leaf" aria-hidden="true">
+    <div class="postcard-watermark">
+      <svg-icon name="stamp-bg" class="postcard-stamp-bg" />
     </div>
-    <svg-icon name="stamp.min" class="stamp" :height="120" :width="120" />
+    <svg-icon name="stamp.min" class="postcard-stamp" :height="92" :width="92" />
+    <div class="postcard-fore-edge">
+      <div class="postcard-date">
+        <span class="postcard-month">{{ dayJsObj.format('MM') }}</span>
+        <span class="postcard-year">{{ dayJsObj.format('YYYY') }}</span>
+      </div>
+      <div class="postcard-rule" />
+      <div class="postcard-lines">
+        <span class="postcard-line" />
+        <span class="postcard-line postcard-line--short" />
+        <span class="postcard-line" />
+        <span class="postcard-line postcard-line--mid" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -29,127 +33,105 @@ const dayJsObj = computed(() => dayjs(props.item.date));
 <style lang="less">
 @import '../assets/less/variant.less';
 
-.image-item-hover-meta {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 100%;
-  background-color: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-
-  &.v-enter-active,
-  &.v-leave-active {
-    transition: opacity 0.3s ease;
-  }
-
-  &.v-enter-from,
-  &.v-leave-to {
-    opacity: 0;
-  }
-}
-
-.stamp {
-  z-index: 1;
-  position: absolute;
-  right: 0;
-  top: 0;
-}
-
-.meta-bg-container {
+.book-postcard-leaf {
   position: relative;
   height: 100%;
   width: 100%;
-  padding: 24px;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
-.stamp-bg {
+.postcard-watermark {
   position: absolute;
-  z-index: -1;
-  width: calc(100% - 48px) !important;
-  max-width: calc(100% - 48px) !important;
-  height: calc(100% - 48px) !important;
-  max-height: calc(100% - 48px) !important;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  left: 50%;
+  inset: 16px 8px 16px 16px;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.postcard-stamp-bg {
+  width: 100% !important;
+  height: 100% !important;
 
   svg {
-    max-height: 100% !important;
-    max-width: 100% !important;
-    height: 100%;
     width: 100%;
-    margin-left: 50%;
-    transform: translateX(-50%);
+    height: 100%;
   }
 }
 
-.stamp-month {
-  margin-left: @margin;
-  font-size: 28px;
-  font-weight: bold;
-  color: @ui-color-primary;
-}
-
-.stamp-year {
-  margin-top: 2px;
-  font-size: 14px;
-  margin-left: @margin;
-  font-weight: bold;
-  color: @ui-color-secondary;
-  margin-bottom: 12px;
-}
-
-.text-container {
-  aspect-ratio: 1 / 1;
-  max-width: calc(100% - 48px) !important;
-  height: calc(100% - 48px);
-  width: auto;
+.postcard-stamp {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  right: -8px;
+  top: 8px;
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 1;
+}
 
+.postcard-fore-edge {
+  position: absolute;
+  top: 108px;
+  right: 10px;
+  bottom: 24px;
+  width: 44px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: flex-start;
+  z-index: 1;
+  pointer-events: none;
 }
 
-@margin: 10%;
-
-.top-divider,
-.bottom-divider {
-  height: 2px;
-  margin-left: @margin;
-  margin-right: @margin;
-  background-color: @ui-color-secondary;
-  margin-top: 4px;
+.postcard-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
 }
 
-.stamp-from {
-  margin-top: 8px;
-  font-size: 12px;
-  margin-left: @margin;
-  font-weight: bold;
+.postcard-month {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: @ui-color-primary;
+}
+
+.postcard-year {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: @ui-color-secondary;
 }
 
-.stamp-from-city {
-  margin-top: 4px;
-  font-size: 14px;
-  margin-left: @margin;
-  font-weight: bold;
-  color: @ui-color-primary;
+.postcard-rule {
+  width: 24px;
+  height: 1.5px;
+  margin: 10px 0 12px;
+  background-color: rgba(97, 138, 84, 0.45);
 }
 
-.stamp-from-pos {
-  margin-top: 4px;
-  font-size: 16px;
-  margin-left: @margin;
-  font-weight: bold;
-  color: @ui-color-primary;
-  margin-bottom: 8px;
+.postcard-lines {
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.postcard-line {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background-color: rgba(92, 82, 68, 0.16);
+
+  &--short {
+    width: 68%;
+  }
+
+  &--mid {
+    width: 82%;
+  }
 }
 </style>
