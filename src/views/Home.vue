@@ -57,7 +57,7 @@ const { isStagePushedBack } = storeToRefs(appStore);
   .home-container {
     height: auto;
     min-height: 100dvh;
-    background-color: #f5f3f0;
+    background-color: #f7f5f0;
 
     &:before {
       z-index: 0;

@@ -305,9 +305,11 @@ onBeforeUnmount(() => {
 
 .hero-face-back {
   transform: rotateY(180deg) translateZ(1px);
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
+  box-shadow:
+    0 2px 6px rgba(42, 34, 24, 0.12),
+    0 18px 44px rgba(42, 34, 24, 0.16);
 }
 
 .album-hero-overlay.is-mobile .hero-face-back {
@@ -330,7 +332,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   display: flex;
-  background: #fff;
+  background: #f8f5ee;
 }
 
 .hero-back-image-pane {
@@ -351,15 +353,33 @@ onBeforeUnmount(() => {
 }
 
 .hero-back-info-pane {
+  position: relative;
   flex-shrink: 0;
   width: 500px;
   height: 100%;
   padding: 38px 50px 42px;
   box-sizing: border-box;
-  background: #fff;
+  background-color: #f8f5ee;
+  background-image: linear-gradient(160deg, #fbf9f4 0%, #f7f3eb 55%, #f2ece0 100%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 24px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgba(46, 38, 28, 0.11) 0%,
+      rgba(46, 38, 28, 0.035) 38%,
+      rgba(46, 38, 28, 0) 100%
+    );
+  }
 }
 
 .hero-back-header {
@@ -409,18 +429,18 @@ onBeforeUnmount(() => {
   font-size: 24px;
   line-height: 1.3;
   text-underline-offset: 16px;
-  text-decoration: underline;
+  text-decoration: underline rgba(72, 62, 48, 0.38);
   text-decoration-thickness: 1px;
   font-weight: bold;
   margin-bottom: 24px;
-  color: #121315;
+  color: #23201b;
 }
 
 .hero-back-desc {
   font-size: 16px;
   line-height: 3;
   text-underline-offset: 16px;
-  text-decoration: underline #999;
-  color: #121315;
+  text-decoration: underline rgba(116, 104, 86, 0.36);
+  color: #2c2822;
 }
 </style>

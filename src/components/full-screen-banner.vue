@@ -238,7 +238,7 @@ onUnmounted(() => {
   overflow: visible;
   position: absolute;
   top: 140px;
-  left: 420px;
+  left: 340px;
   right: 0;
   bottom: 80px;
 }
@@ -329,7 +329,7 @@ onUnmounted(() => {
 
 .scroll-down {
   position: absolute;
-  left: 360px;
+  left: 280px;
   right: 0;
   bottom: 36px;
   font-size: 12px;
@@ -366,7 +366,7 @@ onUnmounted(() => {
 
 .left-arrow,
 .right-arrow {
-  left: 378px;
+  left: 298px;
   top: 50%;
   border-radius: 50%;
   position: absolute;

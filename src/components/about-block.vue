@@ -17,13 +17,14 @@ const { isAnyModalOpen } = storeToRefs(store);
 .about-block {
   position: absolute;
   box-sizing: border-box;
-  width: 360px;
+  width: 280px;
   height: 100%;
-  padding: 42px;
+  padding: 32px 28px;
   top: 0;
   left: 0;
   bottom: 0;
-  background: linear-gradient(90deg, #edecea 0%, rgba(237, 236, 234, 0.68) 100%);
+  background: rgba(242, 239, 233, 0.88);
+  border-right: 1px solid rgba(68, 58, 46, 0.07);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 1;
