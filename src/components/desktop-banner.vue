@@ -45,19 +45,16 @@
         <!-- Inactive slim overlay -->
         <div class="panel-slim-scrim" aria-hidden="true" />
         <span class="panel-slim-label" aria-hidden="true">
-          {{ album.subArea || album.mainArea }}
+          {{ formatLocation(album) }}
         </span>
 
         <!-- Active open bottom editorial caption -->
         <div class="panel-open-scrim" aria-hidden="true" />
         <div class="panel-open-caption" aria-hidden="true">
           <div class="panel-open-title">
-            {{ album.subArea || album.mainArea }}
+            {{ formatLocation(album) }}
           </div>
           <div class="panel-open-meta">
-            <template v-if="album.mainArea && album.subArea">
-              {{ album.mainArea }} ·
-            </template>
             {{ dayjs(album.date).format('YYYY.MM') }}
           </div>
         </div>
@@ -131,7 +128,6 @@ const { isAnyModalOpen, hiddenSourceKey } = storeToRefs(appStore);
 
 const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
-const hasInitializedIndex = ref(false);
 const isHovered = ref(false);
 const progressKey = ref(0);
 const trackRef = ref<HTMLDivElement | null>(null);
@@ -197,19 +193,10 @@ onBeforeUnmount(() => {
 watch(
   () => featuredAlbums.value.length,
   (len) => {
-    if (len === 0) {
-      return;
+    if (len > 0 && activeIndex.value >= len) {
+      activeIndex.value = 0;
     }
-    if (!hasInitializedIndex.value) {
-      activeIndex.value = Math.floor(len / 2);
-      hasInitializedIndex.value = true;
-      return;
-    }
-    if (activeIndex.value >= len) {
-      activeIndex.value = len - 1;
-    }
-  },
-  { immediate: true }
+  }
 );
 
 const activeAlbum = computed(
