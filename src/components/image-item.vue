@@ -148,7 +148,7 @@ const handleItemClick = () => {
 
 .book-shadow {
   position: absolute;
-  inset: 6px;
+  inset: 12px;
   border-radius: @book-page-radius;
   pointer-events: none;
   z-index: 0;
@@ -162,16 +162,16 @@ const handleItemClick = () => {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   box-shadow:
-    0 2px 8px rgba(15, 23, 42, 0.08),
-    0 12px 32px rgba(15, 23, 42, 0.06);
+    0 4px 12px rgba(15, 23, 42, 0.09),
+    0 14px 36px rgba(15, 23, 42, 0.07);
 }
 
 .book-shadow--open {
   opacity: 0;
   transform: translate3d(0, 0, 0);
   box-shadow:
-    0 10px 22px rgba(15, 23, 42, 0.13),
-    0 24px 48px rgba(15, 23, 42, 0.1);
+    0 14px 26px rgba(15, 23, 42, 0.14),
+    0 28px 54px rgba(15, 23, 42, 0.11);
 }
 
 .book-stage {
@@ -317,7 +317,7 @@ const handleItemClick = () => {
 
   .book-shadow--open {
     opacity: 1;
-    transform: translate3d(0, 8px, 0) scale(1.02, 1.01);
+    transform: translate3d(0, 4px, 0);
     transition:
       opacity 360ms @book-open-ease,
       transform 360ms @book-open-ease;
