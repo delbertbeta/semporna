@@ -30,9 +30,9 @@ import TimelineBlock from './timeline-block.vue';
   align-items: center;
 
   .logo {
-    width: 80px;
-    height: 80px;
-    margin-right: 24px;
+    width: 60px;
+    height: 60px;
+    margin-right: 16px;
 
     // 移动端：缩小为圆形，适配抽屉窄空间
     @media (max-width: 768px) {
@@ -45,9 +45,11 @@ import TimelineBlock from './timeline-block.vue';
 
   .desc {
     font-weight: bold;
+    min-width: 0;
 
     .top-text {
-      font-size: 36px;
+      font-size: 26px;
+      line-height: 1.15;
       font-weight: 700;
 
       @media (max-width: 768px) {
@@ -56,9 +58,12 @@ import TimelineBlock from './timeline-block.vue';
     }
 
     .bottom-text {
-      font-size: 20px;
+      margin-top: 2px;
+      font-size: 15px;
+      white-space: nowrap;
 
       @media (max-width: 768px) {
+        margin-top: 0;
         font-size: 14px;
       }
     }

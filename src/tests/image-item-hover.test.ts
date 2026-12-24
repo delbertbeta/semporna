@@ -23,6 +23,6 @@ test('keeps image item hover enabled on desktop', () => {
 test('uses fractional negative rotateY angles so CSS minification never folds them into 300+ deg', () => {
   const integerNegativeRotateY = imageItemSource.match(/rotateY\(-\d+deg\)/g);
   assert.equal(integerNegativeRotateY, null);
-  assert.match(imageItemSource, /rotateY\(-28\.5deg\)/);
+  assert.match(imageItemSource, /rotateY\(-27\.5deg\)/);
   assert.equal(imageItemSource.includes('filter: blur('), false);
 });

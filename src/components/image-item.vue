@@ -53,6 +53,11 @@
           :src="posterSrc"
           :alt="cardAriaLabel"
         />
+
+        <div v-if="bookEnabled" class="book-cover-caption" aria-hidden="true">
+          <span class="book-cover-location">{{ locationLabel }}</span>
+          <span class="book-cover-date">{{ dateObj.format('YYYY.MM') }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -124,15 +129,16 @@ const handleItemClick = () => {
   transition: z-index 0ms linear 340ms;
 
   &.is-book-enabled {
-    perspective: 1200px;
-    perspective-origin: 96% 50%;
+    perspective: 1450px;
+    perspective-origin: 97% 50%;
     overflow: visible;
   }
 
   &.is-hero-active {
     .book-shadow,
     .book-back-board,
-    .book-page {
+    .book-page,
+    .book-cover-caption {
       opacity: 0 !important;
       transition: opacity 80ms ease-out !important;
     }
@@ -311,6 +317,44 @@ const handleItemClick = () => {
   transition: transform 340ms @book-close-ease 84ms;
 }
 
+.book-cover-caption {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition:
+    opacity 220ms @book-close-ease,
+    transform 240ms @book-close-ease;
+}
+
+.book-cover-location {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(43, 78, 32, 0.84);
+}
+
+.book-cover-date {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: rgba(97, 138, 84, 0.85);
+}
+
 .image {
   display: block;
   height: auto;
@@ -340,14 +384,14 @@ const handleItemClick = () => {
   }
 
   /* Use fractional negative degrees so Rsbuild's CSS minifier does not
-     normalize integer negative angles (e.g. -28deg -> 332deg). */
+     normalize integer negative angles (e.g. -27deg -> 333deg). */
   .book-cover {
-    transform: translateZ(3px) rotateY(-28.5deg);
+    transform: translateZ(3px) rotateY(-27.5deg);
     transition: transform 380ms @book-open-ease 0ms;
   }
 
   .book-page--1 {
-    transform: translateZ(2.4px) rotateY(-19.5deg);
+    transform: translateZ(2.4px) rotateY(-18.8deg);
     transition: transform 380ms @book-open-ease 28ms;
 
     .book-page-shade {
@@ -374,6 +418,14 @@ const handleItemClick = () => {
       opacity: 0.35;
       transition: opacity 340ms @book-open-ease 84ms;
     }
+  }
+
+  .book-cover-caption {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 260ms @book-close-ease 60ms,
+      transform 280ms @book-close-ease 60ms;
   }
 }
 

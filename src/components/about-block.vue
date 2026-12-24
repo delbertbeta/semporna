@@ -17,9 +17,9 @@ const { isAnyModalOpen } = storeToRefs(store);
 .about-block {
   position: absolute;
   box-sizing: border-box;
-  width: 360px;
+  width: 280px;
   height: 100%;
-  padding: 42px;
+  padding: 32px 28px;
   top: 0;
   left: 0;
   bottom: 0;
