@@ -28,7 +28,7 @@ const { isMobile } = useScrollOffset();
 <style lang="less">
 .image-list-container {
   box-sizing: border-box;
-  margin: 72px 88px 80px 368px;
+  margin: 44px 88px 80px 368px;
 
   @media (max-width: 768px) {
     margin: 0;

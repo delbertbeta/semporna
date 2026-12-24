@@ -5,7 +5,8 @@
     @scroll="handleScroll"
   >
     <mobile-banner-brand v-if="isMobile" />
-    <full-screen-banner />
+    <full-screen-banner v-if="isMobile" />
+    <desktop-banner-prototype v-else />
     <mobile-month-tabs v-if="isMobile" />
     <image-list />
   </div>
@@ -15,6 +16,7 @@
 import { computed, watch, onUnmounted } from 'vue';
 import ImageList from './image-list.vue';
 import FullScreenBanner from './full-screen-banner.vue';
+import DesktopBannerPrototype from './desktop-banner-prototype.vue';
 import MobileBannerBrand from './mobile-banner-brand.vue';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
