@@ -126,7 +126,7 @@ const handleAfterLeave = () => {
         top: 0;
         width: 100%;
         height: 100%;
-        background-color: #f6f2e9;
+        background-color: #f8f5ee;
         border: 1px solid rgba(84, 72, 56, 0.12);
         box-sizing: border-box;
         box-shadow:
@@ -145,10 +145,10 @@ const handleAfterLeave = () => {
         width: 100%;
         height: 100%;
         z-index: 100;
-        background-color: #e7e1d5;
+        background-color: #ebe5da;
         background-image:
-          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
-          linear-gradient(155deg, #eee8dc 0%, #e1d9c9 100%);
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+          linear-gradient(155deg, #f0ebe0 0%, #e5ded0 100%);
         border: 1px solid rgba(84, 72, 56, 0.16);
         box-sizing: border-box;
         transform: rotate(3deg);

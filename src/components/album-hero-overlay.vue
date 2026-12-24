@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   display: flex;
-  background: #f6f2e9;
+  background: #f8f5ee;
 }
 
 .hero-back-image-pane {
@@ -359,8 +359,8 @@ onBeforeUnmount(() => {
   height: 100%;
   padding: 38px 50px 42px;
   box-sizing: border-box;
-  background-color: #f6f2e9;
-  background-image: linear-gradient(160deg, #faf7f0 0%, #f5f0e5 55%, #efe9dc 100%);
+  background-color: #f8f5ee;
+  background-image: linear-gradient(160deg, #fbf9f4 0%, #f7f3eb 55%, #f2ece0 100%);
   display: flex;
   flex-direction: column;
   overflow: hidden;

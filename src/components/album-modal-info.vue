@@ -58,10 +58,10 @@ const captionDescription = computed(() =>
   flex-direction: column;
   box-sizing: border-box;
   color: #23201b;
-  background-color: #f6f2e9;
+  background-color: #f8f5ee;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.048'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #faf7f0 0%, #f5f0e5 55%, #efe9dc 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.042'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #fbf9f4 0%, #f7f3eb 55%, #f2ece0 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.86),
     inset 0 -1px 0 rgba(70, 58, 44, 0.12);

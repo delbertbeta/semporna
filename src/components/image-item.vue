@@ -162,16 +162,16 @@ const handleItemClick = () => {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   box-shadow:
-    0 4px 12px rgba(15, 23, 42, 0.09),
-    0 14px 36px rgba(15, 23, 42, 0.07);
+    0 4px 12px rgba(46, 38, 28, 0.08),
+    0 14px 36px rgba(46, 38, 28, 0.06);
 }
 
 .book-shadow--open {
   opacity: 0;
   transform: translate3d(0, 0, 0);
   box-shadow:
-    0 14px 26px rgba(15, 23, 42, 0.14),
-    0 28px 54px rgba(15, 23, 42, 0.11);
+    0 14px 26px rgba(46, 38, 28, 0.13),
+    0 28px 54px rgba(46, 38, 28, 0.1);
 }
 
 .book-stage {
@@ -185,8 +185,8 @@ const handleItemClick = () => {
   position: absolute;
   inset: 6px;
   border-radius: 2px;
-  background-color: #e6e8eb;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background-color: #e5dfd4;
+  border: 1px solid rgba(68, 58, 46, 0.08);
   box-sizing: border-box;
   transform: translateZ(0px);
   pointer-events: none;
@@ -204,25 +204,25 @@ const handleItemClick = () => {
   -webkit-backface-visibility: hidden;
   overflow: hidden;
   pointer-events: none;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(68, 58, 46, 0.1);
   box-sizing: border-box;
   transition: transform 340ms @book-close-ease;
 }
 
 .book-page--1 {
-  background: #ffffff;
+  background: #fdfbf7;
   transform: translateZ(2.4px) rotateY(0deg);
   transition-delay: 56ms;
 }
 
 .book-page--2 {
-  background: #fafafa;
+  background: #f7f3eb;
   transform: translateZ(1.8px) rotateY(0deg);
   transition-delay: 28ms;
 }
 
 .book-page--3 {
-  background: #f4f4f5;
+  background: #f1ece2;
   transform: translateZ(1.2px) rotateY(0deg);
   transition-delay: 0ms;
 }
@@ -235,9 +235,9 @@ const handleItemClick = () => {
   opacity: 0;
   background: linear-gradient(
     90deg,
-    rgba(15, 23, 42, 0.22) 0%,
-    rgba(15, 23, 42, 0.06) 54%,
-    rgba(15, 23, 42, 0) 85%
+    rgba(46, 38, 28, 0.2) 0%,
+    rgba(46, 38, 28, 0.055) 54%,
+    rgba(46, 38, 28, 0) 85%
   );
   transition: opacity 320ms @book-close-ease;
 }
@@ -248,8 +248,8 @@ const handleItemClick = () => {
   overflow: hidden;
   padding: 20px 20px 56px 20px;
   box-sizing: border-box;
-  background-color: rgb(241, 241, 241);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background-color: #f8f5ef;
+  border: 1px solid rgba(68, 58, 46, 0.08);
   transform-origin: 0 50%;
   transform: translateZ(3px) rotateY(0deg);
   backface-visibility: hidden;

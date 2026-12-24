@@ -173,12 +173,12 @@ const toggleMonth = (year: number, month: number) => {
   font-size: 16px;
   margin-top: 8px;
   cursor: pointer;
-  color: #a9a9a9;
+  color: #9e978d;
   font-weight: bold;
   transition: color 0.3s ease-in-out;
 
   &.active {
-    color: #121315;
+    color: #23201b;
   }
 }
 
@@ -190,13 +190,13 @@ const toggleMonth = (year: number, month: number) => {
 .timeline-month-item {
   font-size: 14px;
   margin-top: 4px;
-  color: #a9a9a9;
+  color: #9e978d;
   cursor: pointer;
   font-weight: bold;
   transition: color 0.3s ease-in-out;
 
   &.active {
-    color: #121315;
+    color: #23201b;
   }
 }
 
