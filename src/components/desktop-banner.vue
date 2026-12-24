@@ -224,7 +224,7 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
 
 .accordion-track {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 10px;
   height: clamp(380px, 53vh, 470px);
   width: 100%;
@@ -232,36 +232,27 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
 
 .accordion-panel {
   position: relative;
-  border-radius: 10px;
+  height: 100%;
+  border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
   background: #23201b;
   outline: none;
   flex: 0 0 64px;
   min-width: 64px;
-  transition:
-    flex-grow 500ms @glide-ease,
-    height 420ms @glide-ease,
-    box-shadow 420ms @glide-ease;
+  transition: flex-grow 500ms @glide-ease;
 
   &.is-slim {
     flex-grow: 0;
-    height: calc(100% - 20px);
-    border: 1px solid rgba(68, 58, 46, 0.14);
-    box-sizing: border-box;
-    box-shadow: 0 2px 6px rgba(42, 34, 24, 0.05);
   }
 
   &.is-open {
     flex-grow: 1;
-    height: 100%;
-    box-shadow:
-      0 4px 12px rgba(42, 34, 24, 0.08),
-      0 18px 42px rgba(42, 34, 24, 0.12);
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px rgba(43, 78, 32, 0.55);
+    outline: 2px solid rgba(43, 78, 32, 0.6);
+    outline-offset: 2px;
   }
 }
 
