@@ -4,6 +4,8 @@
     class="desktop-banner full-screen-banner fade-in"
     aria-roledescription="carousel"
     aria-label="精选相册"
+    @mouseenter="isHovered = true"
+    @mouseleave="isHovered = false"
     @keydown.left.prevent="stepSlide(-1)"
     @keydown.right.prevent="stepSlide(1)"
   >
@@ -63,9 +65,30 @@
     </div>
 
     <div v-if="featuredAlbums.length > 1" class="accordion-footer">
-      <span class="accordion-counter">
-        {{ activeIndex + 1 }} / {{ featuredAlbums.length }}
-      </span>
+      <div class="accordion-dots" role="tablist" aria-label="切换精选">
+        <button
+          v-for="(album, idx) in featuredAlbums"
+          :key="album.id"
+          type="button"
+          role="tab"
+          class="dot-btn"
+          :class="{ active: idx === activeIndex }"
+          :aria-selected="idx === activeIndex"
+          :aria-label="formatLocation(album)"
+          @click="selectSlide(idx)"
+        >
+          <span class="dot-track">
+            <span
+              v-if="idx === activeIndex"
+              :key="progressKey"
+              class="dot-fill"
+              :class="{ paused: isAutoplayPaused }"
+              @animationend="handleAutoplayAdvance"
+            />
+          </span>
+        </button>
+      </div>
+
       <div class="accordion-controls">
         <button
           type="button"
@@ -104,15 +127,24 @@ const TRACK_GAP = 10;
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
 const { albums } = storeToRefs(albumStore);
-const { hiddenSourceKey } = storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey } = storeToRefs(appStore);
 
 const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
 const hasInitializedIndex = ref(false);
+const isHovered = ref(false);
+const progressKey = ref(0);
 const trackRef = ref<HTMLDivElement | null>(null);
 const trackWidth = ref(0);
 const trackHeight = ref(0);
 let resizeObserver: ResizeObserver | null = null;
+
+const isAutoplayPaused = computed(
+  () =>
+    isHovered.value ||
+    isAnyModalOpen.value ||
+    featuredAlbums.value.length <= 1
+);
 
 const openPanelWidth = computed(() => {
   const count = featuredAlbums.value.length;
@@ -190,17 +222,30 @@ const getBannerPosterSrc = (album: AlbumMeta) =>
 const formatLocation = (album: AlbumMeta) =>
   [album.mainArea, album.subArea].filter(Boolean).join(' · ');
 
+const selectSlide = (idx: number) => {
+  activeIndex.value = idx;
+  progressKey.value += 1;
+};
+
 const stepSlide = (delta: number) => {
   const total = featuredAlbums.value.length;
   if (total <= 1) {
     return;
   }
   activeIndex.value = (activeIndex.value + delta + total) % total;
+  progressKey.value += 1;
+};
+
+const handleAutoplayAdvance = () => {
+  if (isAutoplayPaused.value) {
+    return;
+  }
+  stepSlide(1);
 };
 
 const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   if (idx !== activeIndex.value) {
-    activeIndex.value = idx;
+    selectSlide(idx);
     return;
   }
   const panel = event.currentTarget as HTMLElement | null;
@@ -404,20 +449,73 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
 }
 
 .accordion-footer {
-  margin-top: 12px;
-  padding: 0 2px;
+  margin-top: 14px;
+  padding: 0 4px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.accordion-counter {
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  color: #8c8479;
+.accordion-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dot-btn {
+  padding: 6px 3px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dot-track {
+  position: relative;
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(68, 58, 46, 0.2);
+  overflow: hidden;
+  transition:
+    width 320ms @glide-ease,
+    background-color 220ms ease;
+}
+
+.dot-btn.active .dot-track {
+  width: 30px;
+  background: rgba(68, 58, 46, 0.14);
+}
+
+.dot-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: @ui-color-secondary;
+  transform-origin: left center;
+  animation: banner-dot-progress 8s linear forwards;
+
+  &.paused {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes banner-dot-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dot-btn:not(.active):hover .dot-track {
+    background: rgba(68, 58, 46, 0.42);
+  }
 }
 
 .accordion-controls {
@@ -464,8 +562,13 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   .panel-slim-scrim,
   .panel-slim-label,
   .panel-open-scrim,
-  .panel-open-caption {
+  .panel-open-caption,
+  .dot-track {
     transition: opacity 160ms ease;
+  }
+
+  .dot-fill {
+    animation: none;
   }
 }
 </style>
