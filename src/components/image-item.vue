@@ -17,14 +17,8 @@
     <div ref="heroAnchorRef" class="hero-rect-anchor" aria-hidden="true" />
 
     <template v-if="bookEnabled">
-      <div class="book-shadow book-shadow--rest" aria-hidden="true">
-        <div class="book-shadow-contact" />
-        <div class="book-shadow-ambient" />
-      </div>
-      <div class="book-shadow book-shadow--open" aria-hidden="true">
-        <div class="book-shadow-contact" />
-        <div class="book-shadow-ambient" />
-      </div>
+      <div class="book-shadow book-shadow--rest" aria-hidden="true" />
+      <div class="book-shadow book-shadow--open" aria-hidden="true" />
     </template>
 
     <div class="book-stage">
@@ -154,65 +148,30 @@ const handleItemClick = () => {
 
 .book-shadow {
   position: absolute;
-  inset: 0;
+  inset: 6px;
+  border-radius: @book-page-radius;
   pointer-events: none;
   z-index: 0;
+  background: transparent;
   transition:
-    opacity 360ms @book-close-ease,
-    transform 360ms @book-close-ease;
-}
-
-.book-shadow-contact,
-.book-shadow-ambient {
-  position: absolute;
-  border-radius: @book-radius;
-  pointer-events: none;
+    opacity 320ms @book-close-ease,
+    transform 320ms @book-close-ease;
 }
 
 .book-shadow--rest {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-
-  .book-shadow-contact {
-    left: 6px;
-    right: 6px;
-    top: 52%;
-    bottom: -2px;
-    background: rgba(15, 23, 42, 0.1);
-    filter: blur(5px);
-  }
-
-  .book-shadow-ambient {
-    left: 2px;
-    right: 2px;
-    top: 10px;
-    bottom: -6px;
-    background: rgba(15, 23, 42, 0.06);
-    filter: blur(18px);
-  }
+  transform: translate3d(0, 0, 0);
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.08),
+    0 12px 32px rgba(15, 23, 42, 0.06);
 }
 
 .book-shadow--open {
   opacity: 0;
-  transform: translate3d(0, 0, 0) scale(1);
-
-  .book-shadow-contact {
-    left: 4px;
-    right: 8px;
-    top: 48%;
-    bottom: -10px;
-    background: rgba(15, 23, 42, 0.13);
-    filter: blur(12px);
-  }
-
-  .book-shadow-ambient {
-    left: -2px;
-    right: -2px;
-    top: 16px;
-    bottom: -20px;
-    background: rgba(15, 23, 42, 0.09);
-    filter: blur(32px);
-  }
+  transform: translate3d(0, 0, 0);
+  box-shadow:
+    0 10px 22px rgba(15, 23, 42, 0.13),
+    0 24px 48px rgba(15, 23, 42, 0.1);
 }
 
 .book-stage {
@@ -358,19 +317,21 @@ const handleItemClick = () => {
 
   .book-shadow--open {
     opacity: 1;
-    transform: translate3d(0, 10px, 0) scale(1.03, 1.02);
+    transform: translate3d(0, 8px, 0) scale(1.02, 1.01);
     transition:
-      opacity 400ms @book-open-ease,
-      transform 400ms @book-open-ease;
+      opacity 360ms @book-open-ease,
+      transform 360ms @book-open-ease;
   }
 
+  /* Use fractional negative degrees so Rsbuild's CSS minifier does not
+     normalize integer negative angles (e.g. -32deg -> 328deg). */
   .book-cover {
-    transform: translateZ(3px) rotateY(-32deg);
+    transform: translateZ(3px) rotateY(-31.5deg);
     transition: transform 420ms @book-open-ease 0ms;
   }
 
   .book-page--1 {
-    transform: translateZ(2.4px) rotateY(-22.4deg);
+    transform: translateZ(2.4px) rotateY(-22.1deg);
     transition: transform 420ms @book-open-ease 28ms;
 
     .book-page-shade {
@@ -380,7 +341,7 @@ const handleItemClick = () => {
   }
 
   .book-page--2 {
-    transform: translateZ(1.8px) rotateY(-15.7deg);
+    transform: translateZ(1.8px) rotateY(-15.4deg);
     transition: transform 420ms @book-open-ease 56ms;
 
     .book-page-shade {
@@ -390,7 +351,7 @@ const handleItemClick = () => {
   }
 
   .book-page--3 {
-    transform: translateZ(1.2px) rotateY(-11deg);
+    transform: translateZ(1.2px) rotateY(-10.8deg);
     transition: transform 420ms @book-open-ease 84ms;
 
     .book-page-shade {
