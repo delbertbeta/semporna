@@ -53,9 +53,9 @@ defineProps<{ item: AlbumMeta }>();
 
 .postcard-stamp {
   position: absolute;
-  right: -10px;
-  top: 10px;
-  opacity: 0.85;
+  right: -6px;
+  top: 12px;
+  opacity: 0.9;
   pointer-events: none;
   z-index: 1;
 }
@@ -63,9 +63,9 @@ defineProps<{ item: AlbumMeta }>();
 .postcard-fore-edge {
   position: absolute;
   top: 108px;
-  right: 8px;
+  right: 4px;
   bottom: 24px;
-  width: 32px;
+  width: 24px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -75,14 +75,14 @@ defineProps<{ item: AlbumMeta }>();
 }
 
 .postcard-rule {
-  width: 20px;
+  width: 14px;
   height: 1.5px;
   margin-bottom: 12px;
-  background-color: rgba(97, 138, 84, 0.42);
+  background-color: rgba(97, 138, 84, 0.48);
 }
 
 .postcard-lines {
-  width: 28px;
+  width: 18px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
