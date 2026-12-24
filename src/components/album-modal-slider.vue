@@ -9,6 +9,7 @@
       :modules="modules"
       :zoom="zoomOptions"
       :space-between="0"
+      :initial-slide="props.initialSlide"
       @swiper="handleSwiper"
       @zoomChange="handleZoomChange"
       :speed="720"
@@ -108,6 +109,7 @@ const emit = defineEmits<{
 
 const props = withDefaults(defineProps<{
   album: AlbumRes | null;
+  initialSlide?: number;
   cover?: boolean;
   livePhotoMuted?: boolean;
   livePhotoAutoplay?: boolean;
@@ -115,6 +117,7 @@ const props = withDefaults(defineProps<{
   hideImageForHero?: boolean;
   suppressLoadingOverlay?: boolean;
 }>(), {
+  initialSlide: 0,
   livePhotoMuted: true,
   livePhotoAutoplay: true,
   livePhotoPlaySignal: 0,
@@ -124,7 +127,7 @@ const props = withDefaults(defineProps<{
 
 const modules = [Zoom];
 const swiperRef = ref<SwiperInner>();
-const currentSlideIndex = ref(0);
+const currentSlideIndex = ref(props.initialSlide);
 const currentZoomScale = ref(1);
 let mobileTapTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -288,7 +291,7 @@ watch(
     }
 
     swiperRef.value = undefined;
-    currentSlideIndex.value = 0;
+    currentSlideIndex.value = props.initialSlide;
   }
 );
 

@@ -123,7 +123,7 @@ const clearTimersAndAnimations = () => {
   }
 };
 
-const fadeOutAndFinishEnter = async (token: number) => {
+const fadeOutAndFinishEnter = async (token: number, instant = false) => {
   if (fadingOutToken === token) {
     return;
   }
@@ -142,6 +142,11 @@ const fadeOutAndFinishEnter = async (token: number) => {
   const startFade = () => {
     handoffRaf = null;
     if (heroFlight.value?.token !== token) {
+      return;
+    }
+
+    if (instant) {
+      appStore.finishHeroEnter(token);
       return;
     }
 
@@ -225,12 +230,12 @@ watch(
 
       appStore.markHeroEnterLanded(token);
       if (modalImageReady.value) {
-        fadeOutAndFinishEnter(token);
+        fadeOutAndFinishEnter(token, true);
       } else {
         holdTimer = setTimeout(() => {
           holdTimer = null;
           if (heroFlight.value?.token === token) {
-            fadeOutAndFinishEnter(token);
+            fadeOutAndFinishEnter(token, false);
           }
         }, MAX_HOLD_MS);
       }
@@ -243,7 +248,7 @@ watch(
   ([ready, phase]) => {
     const flight = heroFlight.value;
     if (ready && phase === 'holding' && flight?.phase === 'entering') {
-      fadeOutAndFinishEnter(flight.token);
+      fadeOutAndFinishEnter(flight.token, true);
     }
   }
 );
@@ -306,8 +311,11 @@ onBeforeUnmount(() => {
 .hero-face-back {
   transform: rotateY(180deg) translateZ(1px);
   border-radius: 6px;
+  border: 1px solid rgba(84, 72, 56, 0.12);
+  box-sizing: border-box;
   overflow: hidden;
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 2px 6px rgba(42, 34, 24, 0.12),
     0 18px 44px rgba(42, 34, 24, 0.16);
 }

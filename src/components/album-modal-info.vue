@@ -8,7 +8,7 @@
       </div>
       <svg-icon name="stamp-full.min" class="stamp-full" :width="135" />
     </div>
-    <transition name="fade" mode="out-in">
+    <transition :name="captionTransitionName" mode="out-in">
       <div class="info-text" :key="captionKey">
         <div class="info-text-title">{{ captionTitle }}</div>
         <div class="info-text-description">
@@ -20,19 +20,52 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { AlbumRes } from '@/typings';
 
-const props = defineProps<{
-  photo: AlbumRes['photos'][0] | null;
-  album: AlbumRes | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    photo: AlbumRes['photos'][0] | null;
+    album: AlbumRes | null;
+    animateCaption?: boolean;
+  }>(),
+  {
+    animateCaption: true,
+  }
+);
 
 const isUnifiedCaption = computed(() => Boolean(props.album?.unifiedCaption));
 const captionKey = computed(() =>
   isUnifiedCaption.value
     ? `unified-${props.album?.id ?? ''}`
     : (props.photo?.image.id ?? props.photo?.id ?? 'empty')
+);
+const hasInitialPhoto = ref(Boolean(props.photo));
+const allowCaptionFade = ref(false);
+
+watch(
+  () => props.album?.id,
+  () => {
+    hasInitialPhoto.value = Boolean(props.photo);
+    allowCaptionFade.value = false;
+  }
+);
+
+watch(captionKey, (nextKey, prevKey) => {
+  if (!hasInitialPhoto.value && nextKey !== 'empty') {
+    hasInitialPhoto.value = true;
+    allowCaptionFade.value = false;
+    return;
+  }
+  allowCaptionFade.value =
+    Boolean(props.animateCaption) &&
+    prevKey !== 'empty' &&
+    nextKey !== 'empty' &&
+    nextKey !== prevKey;
+});
+
+const captionTransitionName = computed(() =>
+  allowCaptionFade.value && props.animateCaption ? 'fade' : ''
 );
 const captionTitle = computed(() =>
   isUnifiedCaption.value

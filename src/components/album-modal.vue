@@ -19,6 +19,7 @@
           ref="mobileSliderRef"
           :key="albumSliderKey"
           :album="albumDetail"
+          :initial-slide="initialPhotoIndex"
           :cover="false"
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
@@ -206,6 +207,7 @@
           ref="desktopSliderRef"
           :key="albumSliderKey"
           :album="albumDetail"
+          :initial-slide="initialPhotoIndex"
           :live-photo-muted="livePhotoMuted"
           :live-photo-autoplay="livePhotoAutoplay"
           :live-photo-play-signal="livePhotoPlaySignal"
@@ -245,7 +247,11 @@
         </div>
       </div>
       <div class="info-container">
-        <album-modal-info :photo="currentPhoto" :album="displayAlbum" />
+        <album-modal-info
+          :photo="currentPhoto"
+          :album="displayAlbum"
+          :animate-caption="!isHeroOpening"
+        />
       </div>
       <full-screen-viewer @close="handleCloseViewer" :image="fullscreenImage" />
     </div>
@@ -282,6 +288,7 @@ import {
   getAlbumSliderKey,
   getIndicatorDotOpacity,
   getIndicatorDotScale,
+  getInitialAlbumPhotoIndex,
   resolveScrubSlideIndex,
 } from '@/utils/album-slider';
 import { hasLivePhoto } from '@/utils/live-photo';
@@ -324,6 +331,9 @@ const currentPhoto = ref<AlbumRes['photos'][0] | null>(null);
 const isImageLoading = ref(true);
 const activeAlbumRequestId = ref<string | null>(null);
 const albumSliderKey = computed(() => getAlbumSliderKey(albumDetail.value));
+const initialPhotoIndex = computed(() =>
+  getInitialAlbumPhotoIndex(albumDetail.value)
+);
 const displayAlbum = computed<AlbumRes | null>(() => {
   if (albumDetail.value) {
     return albumDetail.value;
@@ -624,16 +634,18 @@ watch(
       return;
     }
 
-    currentPhoto.value = detail.photos[0];
-    currentSlideIndexMobile.value = 0;
+    const startIdx = getInitialAlbumPhotoIndex(detail);
+    const startPhoto = detail.photos[startIdx] ?? detail.photos[0];
+    currentPhoto.value = startPhoto;
+    currentSlideIndexMobile.value = startIdx;
     syncHeroBackContent({
       title: detail.unifiedCaption
         ? (detail.captionTitle ?? '')
-        : detail.photos[0].title,
+        : startPhoto.title,
       description: detail.unifiedCaption
         ? (detail.captionDescription ?? '')
-        : detail.photos[0].description,
-      photoSrc: detail.photos[0].image.objectPath,
+        : startPhoto.description,
+      photoSrc: startPhoto.image.objectPath,
     });
   },
   {

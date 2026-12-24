@@ -1,11 +1,22 @@
 type SliderAlbumPhoto = {
   id?: number | string | null;
+  isPost?: boolean;
 };
 
 type SliderAlbum = {
   id?: number | string | null;
   photos?: SliderAlbumPhoto[] | null;
 } | null;
+
+export const getInitialAlbumPhotoIndex = (album: SliderAlbum): number => {
+  const photos = album?.photos;
+  if (!photos?.length) {
+    return 0;
+  }
+
+  const posterIndex = photos.findIndex((photo) => Boolean(photo.isPost));
+  return posterIndex >= 0 ? posterIndex : 0;
+};
 
 export const getAlbumSliderKey = (album: SliderAlbum) => {
   if (!album?.id || !album.photos?.length) {

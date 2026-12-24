@@ -5,6 +5,7 @@ import {
   getAlbumSliderKey,
   getIndicatorDotOpacity,
   getIndicatorDotScale,
+  getInitialAlbumPhotoIndex,
   resolveScrubSlideIndex,
 } from '../utils/album-slider.ts';
 
@@ -53,4 +54,26 @@ test('resolveScrubSlideIndex maps pointer X across bar width and clamps edges', 
   assert.equal(resolveScrubSlideIndex(310, 10, 300, 5), 4);
   assert.equal(resolveScrubSlideIndex(999, 10, 300, 5), 4);
   assert.equal(resolveScrubSlideIndex(100, 10, 300, 1), 0);
+});
+
+test('getInitialAlbumPhotoIndex selects the cover photo marked isPost and falls back to 0', () => {
+  assert.equal(
+    getInitialAlbumPhotoIndex({
+      id: 'album-1',
+      photos: [
+        { id: 1, isPost: false },
+        { id: 2, isPost: false },
+        { id: 3, isPost: true },
+      ],
+    }),
+    2
+  );
+  assert.equal(
+    getInitialAlbumPhotoIndex({
+      id: 'album-2',
+      photos: [{ id: 1, isPost: false }],
+    }),
+    0
+  );
+  assert.equal(getInitialAlbumPhotoIndex(null), 0);
 });
