@@ -178,7 +178,7 @@ const toggleMonth = (year: number, month: number) => {
   transition: color 0.3s ease-in-out;
 
   &.active {
-    color: #23201b;
+    color: #2b4e20;
   }
 }
 
@@ -196,7 +196,7 @@ const toggleMonth = (year: number, month: number) => {
   transition: color 0.3s ease-in-out;
 
   &.active {
-    color: #23201b;
+    color: #2b4e20;
   }
 }
 

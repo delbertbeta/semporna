@@ -2,68 +2,85 @@
   <section
     v-if="featuredAlbums.length && activeAlbum"
     class="desktop-banner full-screen-banner fade-in"
+    aria-roledescription="carousel"
     aria-label="精选相册"
+    @keydown.left.prevent="stepSlide(-1)"
+    @keydown.right.prevent="stepSlide(1)"
   >
-    <div
-      class="desktop-banner-stage swiper-slide-active"
-      @click="handleOpenAlbum(activeAlbum, $event)"
-    >
-      <transition name="banner-dissolve" mode="out-in">
+    <div class="accordion-track">
+      <div
+        v-for="(album, idx) in featuredAlbums"
+        :key="album.id"
+        class="accordion-panel"
+        :class="{
+          'is-open swiper-slide-active': idx === activeIndex,
+          'is-slim': idx !== activeIndex,
+        }"
+        role="button"
+        tabindex="0"
+        :aria-label="
+          idx === activeIndex
+            ? `打开 ${formatLocation(album)}`
+            : `切换至 ${formatLocation(album)}`
+        "
+        :aria-expanded="idx === activeIndex"
+        @click="handlePanelClick(album, idx, $event)"
+        @keydown.enter.prevent="handlePanelClick(album, idx, $event)"
+        @keydown.space.prevent="handlePanelClick(album, idx, $event)"
+      >
         <img
-          :key="activeAlbum.id"
-          class="desktop-banner-photo sdr-limit"
+          class="panel-photo sdr-limit"
           :class="{
-            'is-hero-hidden': hiddenSourceKey === `banner:${activeAlbum.id}`,
+            'is-hero-hidden':
+              idx === activeIndex && hiddenSourceKey === `banner:${album.id}`,
           }"
-          :data-album-banner-id="activeAlbum.id"
-          :src="getBannerPosterSrc(activeAlbum)"
-          :alt="formatLocation(activeAlbum)"
+          :data-album-banner-id="album.id"
+          :src="getBannerPosterSrc(album)"
+          :alt="formatLocation(album)"
         />
-      </transition>
+        <div class="panel-slim-scrim" aria-hidden="true" />
+        <span class="panel-slim-label" aria-hidden="true">
+          {{ album.subArea || album.mainArea }}
+        </span>
+      </div>
     </div>
 
-    <div class="desktop-banner-aside">
-      <transition name="banner-caption" mode="out-in">
+    <div class="accordion-footer">
+      <transition name="caption-fade" mode="out-in">
         <button
           :key="activeAlbum.id"
           type="button"
-          class="desktop-banner-caption"
-          @click="handleCaptionClick(activeAlbum)"
+          class="accordion-caption"
+          @click="handleOpenActive(activeAlbum)"
         >
-          <div class="desktop-banner-title">
-            {{ activeAlbum.subArea || activeAlbum.mainArea }}
-          </div>
-          <div class="desktop-banner-meta">
+          <span class="caption-title">{{
+            activeAlbum.subArea || activeAlbum.mainArea
+          }}</span>
+          <span class="caption-meta">
             <template v-if="activeAlbum.mainArea && activeAlbum.subArea">
               {{ activeAlbum.mainArea }} ·
             </template>
             {{ dayjs(activeAlbum.date).format('YYYY.MM') }}
-          </div>
+          </span>
         </button>
       </transition>
 
-      <div
-        v-if="featuredAlbums.length > 1"
-        class="desktop-banner-thumbs"
-        role="tablist"
-        aria-label="切换精选"
-      >
+      <div v-if="featuredAlbums.length > 1" class="accordion-controls">
         <button
-          v-for="(album, idx) in featuredAlbums"
-          :key="album.id"
           type="button"
-          role="tab"
-          class="desktop-banner-thumb-btn"
-          :class="{ active: idx === activeIndex }"
-          :aria-selected="idx === activeIndex"
-          :aria-label="formatLocation(album)"
-          @click="activeIndex = idx"
+          class="control-btn"
+          aria-label="上一期"
+          @click="stepSlide(-1)"
         >
-          <img
-            class="desktop-banner-thumb sdr-limit"
-            :src="getThumbPosterSrc(album)"
-            :alt="formatLocation(album)"
-          />
+          <ChevronLeftIcon :size="15" />
+        </button>
+        <button
+          type="button"
+          class="control-btn"
+          aria-label="下一期"
+          @click="stepSlide(1)"
+        >
+          <ChevronRightIcon :size="15" />
         </button>
       </div>
     </div>
@@ -74,6 +91,7 @@
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import dayjs from 'dayjs';
+import { ChevronLeftIcon, ChevronRightIcon } from '@animateicons/vue/lucide';
 import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
@@ -84,42 +102,62 @@ const appStore = useAppStore();
 const { albums } = storeToRefs(albumStore);
 const { hiddenSourceKey } = storeToRefs(appStore);
 
-const featuredAlbums = computed(() => albums.value.slice(0, 3));
+const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
+const hasInitializedIndex = ref(false);
+
+watch(
+  () => featuredAlbums.value.length,
+  (len) => {
+    if (len === 0) {
+      return;
+    }
+    if (!hasInitializedIndex.value) {
+      activeIndex.value = Math.floor(len / 2);
+      hasInitializedIndex.value = true;
+      return;
+    }
+    if (activeIndex.value >= len) {
+      activeIndex.value = len - 1;
+    }
+  },
+  { immediate: true }
+);
 
 const activeAlbum = computed(
   () => featuredAlbums.value[activeIndex.value] ?? featuredAlbums.value[0] ?? null
 );
 
-watch(
-  () => featuredAlbums.value.length,
-  (len) => {
-    if (activeIndex.value >= len) {
-      activeIndex.value = 0;
-    }
-  }
-);
-
 const getBannerPosterSrc = (album: AlbumMeta) =>
   getSdrPosterUrl(album.poster, { preferHighResWithCssLimit: true });
-
-const getThumbPosterSrc = (album: AlbumMeta) => getSdrPosterUrl(album.poster);
 
 const formatLocation = (album: AlbumMeta) =>
   [album.mainArea, album.subArea].filter(Boolean).join(' · ');
 
-const handleOpenAlbum = (album: AlbumMeta, event: MouseEvent) => {
-  const container = event.currentTarget as HTMLElement | null;
-  const img = container?.querySelector('img') as HTMLImageElement | null;
+const stepSlide = (delta: number) => {
+  const total = featuredAlbums.value.length;
+  if (total <= 1) {
+    return;
+  }
+  activeIndex.value = (activeIndex.value + delta + total) % total;
+};
+
+const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
+  if (idx !== activeIndex.value) {
+    activeIndex.value = idx;
+    return;
+  }
+  const panel = event.currentTarget as HTMLElement | null;
+  const img = panel?.querySelector('img') as HTMLImageElement | null;
   void appStore.openAlbumModal(album, {
     el: img,
     sourceKind: 'banner',
   });
 };
 
-const handleCaptionClick = (album: AlbumMeta) => {
+const handleOpenActive = (album: AlbumMeta) => {
   const img = document.querySelector(
-    '.desktop-banner-stage img'
+    '.accordion-panel.is-open img'
   ) as HTMLImageElement | null;
   void appStore.openAlbumModal(album, {
     el: img,
@@ -129,158 +167,236 @@ const handleCaptionClick = (album: AlbumMeta) => {
 </script>
 
 <style lang="less" scoped>
-@ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+@import '../assets/less/variant.less';
+
+@glide-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
 .desktop-banner {
   box-sizing: border-box;
-  margin: 48px 88px 56px 368px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(220px, 1fr);
-  gap: clamp(32px, 4vw, 56px);
-  align-items: end;
+  margin: 40px 88px 48px 368px;
 }
 
-.desktop-banner-stage {
-  position: relative;
+.accordion-track {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  height: clamp(380px, 53vh, 470px);
   width: 100%;
-  aspect-ratio: 3 / 2;
-  max-height: clamp(380px, 56vh, 520px);
-  background: #23201b;
-  border-radius: 3px;
+}
+
+.accordion-panel {
+  position: relative;
+  height: 100%;
+  border-radius: 10px;
   overflow: hidden;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(42, 34, 24, 0.1);
+  background: #23201b;
+  outline: none;
+  flex: 0 0 64px;
+  min-width: 64px;
+  transition:
+    flex-grow 520ms @glide-ease,
+    box-shadow 420ms @glide-ease;
+
+  &.is-slim {
+    flex-grow: 0;
+    box-shadow: 0 2px 8px rgba(42, 34, 24, 0.06);
+  }
+
+  &.is-open {
+    flex-grow: 1;
+    box-shadow:
+      0 4px 12px rgba(42, 34, 24, 0.08),
+      0 18px 42px rgba(42, 34, 24, 0.11);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgba(43, 78, 32, 0.55);
+  }
 }
 
-.desktop-banner-photo {
+.panel-photo {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-  transform: scale(1);
-  transition: transform 560ms @ease-out;
+  transform: scale(1.04);
+  filter: brightness(0.76) saturate(0.82);
+  transition:
+    transform 560ms @glide-ease,
+    filter 420ms @glide-ease,
+    opacity 180ms ease;
 
   &.is-hero-hidden {
     opacity: 0;
   }
 }
 
+.accordion-panel.is-open .panel-photo {
+  transform: scale(1);
+  filter: brightness(1) saturate(1);
+}
+
+.panel-slim-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(24, 21, 18, 0.58) 0%,
+    rgba(24, 21, 18, 0.14) 42%,
+    rgba(24, 21, 18, 0.04) 100%
+  );
+  opacity: 1;
+  transition: opacity 320ms @glide-ease;
+}
+
+.accordion-panel.is-open .panel-slim-scrim {
+  opacity: 0;
+}
+
+.panel-slim-label {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  max-height: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 0.92;
+  transition: opacity 200ms ease;
+}
+
+.accordion-panel.is-open .panel-slim-label {
+  opacity: 0;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .desktop-banner-stage:hover .desktop-banner-photo {
-    transform: scale(1.015);
+  .accordion-panel.is-slim:hover {
+    .panel-photo {
+      filter: brightness(0.9) saturate(0.96);
+      transform: scale(1.07);
+    }
+
+    .panel-slim-label {
+      opacity: 1;
+    }
+  }
+
+  .accordion-panel.is-open:hover .panel-photo {
+    transform: scale(1.014);
   }
 }
 
-.desktop-banner-aside {
+.accordion-footer {
+  margin-top: 14px;
+  padding: 0 2px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 24px;
-  padding-bottom: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
-.desktop-banner-caption {
-  display: block;
-  width: 100%;
+.accordion-caption {
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
   padding: 0;
   border: 0;
   background: transparent;
-  text-align: left;
   cursor: pointer;
+  text-align: left;
   font-family: inherit;
 }
 
-.desktop-banner-title {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.4;
+.caption-title {
+  font-size: 15px;
+  font-weight: 700;
   color: #24201a;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.desktop-banner-meta {
-  margin-top: 6px;
+.caption-meta {
+  flex-shrink: 0;
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #888075;
+  color: #857d72;
 }
 
-.desktop-banner-thumbs {
-  display: flex;
+.accordion-controls {
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
-.desktop-banner-thumb-btn {
+.control-btn {
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border-radius: 50%;
+  border: 1px solid rgba(68, 58, 46, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: #5b5349;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  border-radius: 2px;
-  overflow: hidden;
-  opacity: 0.4;
   transition:
-    opacity 200ms ease,
-    transform 220ms @ease-out;
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 140ms @glide-ease;
 
-  &.active {
-    opacity: 1;
+  &:active {
+    transform: scale(0.92);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .desktop-banner-thumb-btn:hover {
-    opacity: 0.85;
+  .control-btn:hover {
+    background: #ffffff;
+    border-color: rgba(43, 78, 32, 0.32);
+    color: @ui-color-primary;
   }
 }
 
-.desktop-banner-thumb {
-  width: 56px;
-  aspect-ratio: 3 / 2;
-  display: block;
-  object-fit: cover;
-  background: #23201b;
-}
-
-.banner-dissolve-enter-active,
-.banner-dissolve-leave-active {
-  transition: opacity 320ms @ease-out;
-}
-
-.banner-dissolve-enter-from,
-.banner-dissolve-leave-to {
-  opacity: 0;
-}
-
-.banner-caption-enter-active,
-.banner-caption-leave-active {
+.caption-fade-enter-active,
+.caption-fade-leave-active {
   transition:
-    opacity 240ms @ease-out,
-    transform 260ms @ease-out;
+    opacity 200ms @glide-ease,
+    transform 220ms @glide-ease;
 }
 
-.banner-caption-enter-from {
+.caption-fade-enter-from {
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(3px);
 }
 
-.banner-caption-leave-to {
+.caption-fade-leave-to {
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .desktop-banner-photo,
-  .desktop-banner-thumb-btn {
-    transition: opacity 180ms ease;
-  }
-
-  .desktop-banner-stage:hover .desktop-banner-photo {
-    transform: none;
+  .accordion-panel,
+  .panel-photo,
+  .panel-slim-scrim,
+  .panel-slim-label {
+    transition: opacity 160ms ease;
   }
 }
 </style>

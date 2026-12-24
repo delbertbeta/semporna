@@ -308,7 +308,7 @@ const handleItemClick = () => {
   overflow: hidden;
   padding: 20px 20px 56px 20px;
   box-sizing: border-box;
-  background-color: #f8f5ef;
+  background-color: #ffffff;
   border: 1px solid rgba(68, 58, 46, 0.08);
   transform-origin: 0 50%;
   transform: translateZ(3px) rotateY(0deg);

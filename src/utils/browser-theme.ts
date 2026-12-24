@@ -1,4 +1,4 @@
-export const HOME_THEME_COLOR = '#f3efe8';
+export const HOME_THEME_COLOR = '#f7f5f0';
 
 export const ALBUM_MODAL_THEME_COLOR = '#212121';
 
