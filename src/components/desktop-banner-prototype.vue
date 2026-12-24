@@ -1,25 +1,20 @@
 <template>
   <section
-    v-if="featuredAlbums.length"
+    v-if="featuredAlbums.length && activeAlbum"
     class="desktop-banner-prototype full-screen-banner fade-in"
-    :class="`variant-${activeVariant.toLowerCase()}`"
+    :class="`variant-${activeVariant}`"
     aria-label="精选相册"
   >
-    <!-- Variant A: Editorial Exhibition Card (Left pure photo + Right cotton-paper placard) -->
-    <div
-      v-if="activeVariant === 'A' && activeAlbum"
-      class="variant-a-card"
-      @mouseenter="isHoveredA = true"
-      @mouseleave="isHoveredA = false"
-    >
+    <!-- Variant 1: Editorial Photobook Spread (directly on the warm gallery wall, no box) -->
+    <div v-if="activeVariant === '1'" class="spread-layout">
       <div
-        class="variant-a-stage swiper-slide-active"
-        @click="handleBannerClick(activeAlbum, $event)"
+        class="spread-photo-stage swiper-slide-active"
+        @click="handleOpenAlbum(activeAlbum, $event)"
       >
-        <transition name="exhibition-fade" mode="out-in">
+        <transition name="print-dissolve" mode="out-in">
           <img
             :key="activeAlbum.id"
-            class="variant-a-img sdr-limit"
+            class="spread-photo sdr-limit"
             :class="{
               'is-hero-hidden': hiddenSourceKey === `banner:${activeAlbum.id}`,
             }"
@@ -30,100 +25,127 @@
         </transition>
       </div>
 
-      <div class="variant-a-placard">
-        <div class="placard-top">
-          <div class="placard-date">
-            <span class="placard-year">{{
-              dayjs(activeAlbum.date).format('YYYY')
-            }}</span>
-            <span class="placard-sep">/</span>
-            <span class="placard-month">{{
-              dayjs(activeAlbum.date).format('MM')
-            }}</span>
-          </div>
-          <svg-icon name="stamp-full.min" class="placard-stamp" :width="86" />
+      <div class="spread-aside">
+        <div class="spread-editorial">
+          <transition name="caption-dissolve" mode="out-in">
+            <button
+              :key="activeAlbum.id"
+              type="button"
+              class="spread-text-trigger"
+              @click="handleOpenBySelector('.spread-photo-stage', activeAlbum)"
+            >
+              <div class="spread-date">{{ formatEditorialDate(activeAlbum.date) }}</div>
+              <h2 class="spread-title">
+                {{ activeAlbum.subArea || activeAlbum.mainArea }}
+              </h2>
+              <div
+                v-if="activeAlbum.mainArea && activeAlbum.subArea"
+                class="spread-region"
+              >
+                {{ activeAlbum.mainArea }}
+              </div>
+              <span class="spread-open-hint">查看这一期</span>
+            </button>
+          </transition>
         </div>
 
-        <button
-          type="button"
-          class="placard-body"
-          @click="handlePlacardOpen(activeAlbum)"
+        <div
+          v-if="featuredAlbums.length > 1"
+          class="contact-sheet"
+          role="tablist"
+          aria-label="精选胶片印样"
         >
-          <div class="placard-rule" />
-          <div class="placard-from">From</div>
-          <div v-if="activeAlbum.mainArea" class="placard-main-area">
-            {{ activeAlbum.mainArea }}
-          </div>
-          <div class="placard-sub-area">
-            {{ activeAlbum.subArea || activeAlbum.mainArea }}
-          </div>
-        </button>
-
-        <div class="placard-footer">
-          <div class="placard-switcher" role="tablist" aria-label="切换精选">
-            <button
-              v-for="(album, idx) in featuredAlbums"
-              :key="album.id"
-              type="button"
-              role="tab"
-              class="placard-index-btn"
-              :class="{ active: idx === activeIndex }"
-              :aria-selected="idx === activeIndex"
-              @click="selectSlide(idx)"
-            >
-              <span>{{ String(idx + 1).padStart(2, '0') }}</span>
-              <span class="placard-index-track">
-                <span
-                  v-if="idx === activeIndex"
-                  :key="progressKey"
-                  class="placard-index-fill"
-                  :class="{ paused: isHoveredA || isAnyModalOpen }"
-                />
-              </span>
-            </button>
-          </div>
+          <button
+            v-for="(album, idx) in featuredAlbums"
+            :key="album.id"
+            type="button"
+            role="tab"
+            class="contact-frame"
+            :class="{ active: idx === activeIndex }"
+            :aria-selected="idx === activeIndex"
+            :aria-label="formatLocation(album)"
+            @click="selectSlide(idx)"
+          >
+            <img
+              class="contact-thumb sdr-limit"
+              :src="getThumbPosterSrc(album)"
+              :alt="formatLocation(album)"
+            />
+            <span class="contact-index">{{ String(idx + 1).padStart(2, '0') }}</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Variant C: Curated Tabletop Triptych (3 gently tilted Polaroids) -->
-    <div v-else-if="activeVariant === 'C'" class="variant-c-tabletop">
-      <div
-        v-for="(album, idx) in featuredAlbums"
-        :key="album.id"
-        class="triptych-card swiper-slide-active"
-        :class="`triptych-card--${idx}`"
-        tabindex="0"
-        role="button"
-        :aria-label="formatLocation(album)"
-        @click="handleTriptychClick(album, $event)"
-        @keydown.enter.prevent="handleTriptychClick(album, $event)"
-        @keydown.space.prevent="handleTriptychClick(album, $event)"
-      >
-        <div class="triptych-photo-wrap">
-          <img
-            class="triptych-img sdr-limit"
-            :class="{
-              'is-hero-hidden': hiddenSourceKey === `banner:${album.id}`,
-            }"
-            :data-album-banner-id="album.id"
-            :src="getBannerPosterSrc(album)"
-            :alt="formatLocation(album)"
-          />
+    <!-- Variant 2: Museum Wall Print (single matted print + quiet wall plaque below) -->
+    <div v-else class="museum-layout">
+      <div class="museum-piece">
+        <div
+          class="museum-mat swiper-slide-active"
+          @click="handleOpenAlbum(activeAlbum, $event)"
+        >
+          <div class="museum-window">
+            <transition name="print-dissolve" mode="out-in">
+              <img
+                :key="activeAlbum.id"
+                class="museum-photo sdr-limit"
+                :class="{
+                  'is-hero-hidden': hiddenSourceKey === `banner:${activeAlbum.id}`,
+                }"
+                :data-album-banner-id="activeAlbum.id"
+                :src="getBannerPosterSrc(activeAlbum)"
+                :alt="formatLocation(activeAlbum)"
+              />
+            </transition>
+          </div>
         </div>
-        <div class="triptych-meta">
-          <span class="triptych-location">{{ formatLocation(album) }}</span>
-          <span class="triptych-date">{{
-            dayjs(album.date).format('YYYY.MM')
-          }}</span>
+
+        <div class="museum-plaque">
+          <transition name="caption-dissolve" mode="out-in">
+            <button
+              :key="activeAlbum.id"
+              type="button"
+              class="plaque-caption"
+              @click="handleOpenBySelector('.museum-mat', activeAlbum)"
+            >
+              <span class="plaque-title">{{
+                activeAlbum.subArea || activeAlbum.mainArea
+              }}</span>
+              <span class="plaque-meta">
+                <template v-if="activeAlbum.mainArea && activeAlbum.subArea">
+                  {{ activeAlbum.mainArea }} ·
+                </template>
+                {{ dayjs(activeAlbum.date).format('YYYY.MM') }}
+              </span>
+            </button>
+          </transition>
+
+          <div
+            v-if="featuredAlbums.length > 1"
+            class="plaque-pager"
+            aria-label="切换展品"
+          >
+            <button
+              type="button"
+              class="plaque-nav-btn"
+              aria-label="上一期"
+              @click="stepSlide(-1)"
+            >
+              ‹
+            </button>
+            <span class="plaque-count">
+              {{ activeIndex + 1 }} / {{ featuredAlbums.length }}
+            </span>
+            <button
+              type="button"
+              class="plaque-nav-btn"
+              aria-label="下一期"
+              @click="stepSlide(1)"
+            >
+              ›
+            </button>
+          </div>
         </div>
-        <svg-icon
-          v-if="idx === 1"
-          name="stamp.min"
-          class="triptych-stamp"
-          :width="64"
-          :height="64"
-        />
       </div>
     </div>
 
@@ -139,18 +161,18 @@
         <button
           type="button"
           class="proto-btn"
-          :class="{ active: activeVariant === 'A' }"
-          @click="setVariant('A')"
+          :class="{ active: activeVariant === '1' }"
+          @click="setVariant('1')"
         >
-          A · 展签头图
+          1 · 画册扉页
         </button>
         <button
           type="button"
           class="proto-btn"
-          :class="{ active: activeVariant === 'C' }"
-          @click="setVariant('C')"
+          :class="{ active: activeVariant === '2' }"
+          @click="setVariant('2')"
         >
-          C · 散落拍立得
+          2 · 展厅挂画
         </button>
       </div>
     </teleport>
@@ -167,9 +189,22 @@ import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
 
-type BannerVariant = 'A' | 'C';
+type BannerVariant = '1' | '2';
 
-const AUTOPLAY_MS = 8000;
+const MONTHS_EN = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 const route = useRoute();
 const router = useRouter();
@@ -182,14 +217,11 @@ const featuredAlbums = computed(() => albums.value.slice(0, 3));
 
 const parseVariant = (value: unknown): BannerVariant => {
   const raw = Array.isArray(value) ? value[0] : value;
-  return String(raw || '').toUpperCase() === 'C' ? 'C' : 'A';
+  return String(raw || '') === '2' ? '2' : '1';
 };
 
 const activeVariant = ref<BannerVariant>(parseVariant(route.query.banner));
 const activeIndex = ref(0);
-const isHoveredA = ref(false);
-const progressKey = ref(0);
-let autoplayTimer: ReturnType<typeof setInterval> | null = null;
 
 const activeAlbum = computed(
   () => featuredAlbums.value[activeIndex.value] ?? featuredAlbums.value[0] ?? null
@@ -204,6 +236,15 @@ watch(
   }
 );
 
+watch(
+  () => featuredAlbums.value.length,
+  (len) => {
+    if (activeIndex.value >= len) {
+      activeIndex.value = 0;
+    }
+  }
+);
+
 const setVariant = (next: BannerVariant) => {
   activeVariant.value = next;
   void router.replace({
@@ -214,59 +255,32 @@ const setVariant = (next: BannerVariant) => {
   });
 };
 
-const stopAutoplay = () => {
-  if (autoplayTimer) {
-    clearInterval(autoplayTimer);
-    autoplayTimer = null;
-  }
-};
-
-const startAutoplay = () => {
-  stopAutoplay();
-  if (
-    activeVariant.value !== 'A' ||
-    featuredAlbums.value.length <= 1 ||
-    isHoveredA.value ||
-    isAnyModalOpen.value
-  ) {
-    return;
-  }
-
-  autoplayTimer = setInterval(() => {
-    activeIndex.value = (activeIndex.value + 1) % featuredAlbums.value.length;
-    progressKey.value += 1;
-  }, AUTOPLAY_MS);
-};
-
 const selectSlide = (idx: number) => {
   activeIndex.value = idx;
-  progressKey.value += 1;
-  startAutoplay();
 };
 
-watch(
-  [
-    activeVariant,
-    isHoveredA,
-    isAnyModalOpen,
-    () => featuredAlbums.value.length,
-  ],
-  () => {
-    if (activeIndex.value >= featuredAlbums.value.length) {
-      activeIndex.value = 0;
-    }
-    startAutoplay();
-  },
-  { immediate: true }
-);
+const stepSlide = (delta: number) => {
+  const total = featuredAlbums.value.length;
+  if (total <= 1) {
+    return;
+  }
+  activeIndex.value = (activeIndex.value + delta + total) % total;
+};
 
 const getBannerPosterSrc = (album: AlbumMeta) =>
   getSdrPosterUrl(album.poster, { preferHighResWithCssLimit: true });
 
+const getThumbPosterSrc = (album: AlbumMeta) => getSdrPosterUrl(album.poster);
+
 const formatLocation = (album: AlbumMeta) =>
   [album.mainArea, album.subArea].filter(Boolean).join(' · ');
 
-const handleBannerClick = (album: AlbumMeta, event: MouseEvent) => {
+const formatEditorialDate = (date: string) => {
+  const d = dayjs(date);
+  return `${MONTHS_EN[d.month()] ?? ''} ${d.format('YYYY')}`.trim();
+};
+
+const handleOpenAlbum = (album: AlbumMeta, event: MouseEvent) => {
   const container = event.currentTarget as HTMLElement | null;
   const img = container?.querySelector('img') as HTMLImageElement | null;
   void appStore.openAlbumModal(album, {
@@ -275,25 +289,8 @@ const handleBannerClick = (album: AlbumMeta, event: MouseEvent) => {
   });
 };
 
-const handlePlacardOpen = (album: AlbumMeta) => {
-  const escapedId =
-    typeof CSS !== 'undefined' && CSS.escape && album.id
-      ? CSS.escape(String(album.id))
-      : album.id;
-  const img = escapedId
-    ? (document.querySelector(
-        `.variant-a-stage img[data-album-banner-id="${escapedId}"]`
-      ) as HTMLImageElement | null)
-    : null;
-  void appStore.openAlbumModal(album, {
-    el: img,
-    sourceKind: 'banner',
-  });
-};
-
-const handleTriptychClick = (album: AlbumMeta, event: Event) => {
-  const card = event.currentTarget as HTMLElement | null;
-  const img = card?.querySelector('img') as HTMLImageElement | null;
+const handleOpenBySelector = (selector: string, album: AlbumMeta) => {
+  const img = document.querySelector(`${selector} img`) as HTMLImageElement | null;
   void appStore.openAlbumModal(album, {
     el: img,
     sourceKind: 'banner',
@@ -314,7 +311,7 @@ const handleKeydown = (event: KeyboardEvent) => {
     return;
   }
   if (event.altKey && (event.key === '1' || event.key === '2')) {
-    setVariant(event.key === '1' ? 'A' : 'C');
+    setVariant(event.key as BannerVariant);
   }
 };
 
@@ -323,55 +320,82 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  stopAutoplay();
   window.removeEventListener('keydown', handleKeydown);
 });
 </script>
 
 <style lang="less" scoped>
-@import '../assets/less/variant.less';
-
 @ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+@serif-font: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong',
+  Georgia, 'Times New Roman', serif;
 
 .desktop-banner-prototype {
   box-sizing: border-box;
-  margin: 44px 88px 0 368px;
+  margin: 48px 88px 18px 368px;
   position: relative;
+}
+
+/* Shared dissolves */
+.print-dissolve-enter-active,
+.print-dissolve-leave-active {
+  transition: opacity 380ms @ease-out;
+}
+
+.print-dissolve-enter-from,
+.print-dissolve-leave-to {
+  opacity: 0;
+}
+
+.caption-dissolve-enter-active,
+.caption-dissolve-leave-active {
+  transition:
+    opacity 280ms @ease-out,
+    transform 300ms @ease-out;
+}
+
+.caption-dissolve-enter-from {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+.caption-dissolve-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 /* =========================================================
-   Variant A: Exhibition Placard Card
+   Variant 1: Editorial Photobook Spread (Unboxed on the wall)
    ========================================================= */
-.variant-a-card {
-  display: flex;
-  height: clamp(410px, 55vh, 500px);
-  border-radius: 8px;
-  overflow: hidden;
-  background-color: #f8f5ee;
-  border: 1px solid rgba(84, 72, 56, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.84),
-    0 2px 6px rgba(42, 34, 24, 0.08),
-    0 18px 42px rgba(42, 34, 24, 0.1);
+.spread-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
+  gap: clamp(36px, 4.5vw, 68px);
+  align-items: end;
+  padding: 6px 0 22px;
+  border-bottom: 1px solid rgba(74, 64, 52, 0.1);
 }
 
-.variant-a-stage {
+.spread-photo-stage {
   position: relative;
-  flex: 1 1 65%;
-  min-width: 0;
-  height: 100%;
-  background: #1f1e1c;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: clamp(380px, 56vh, 520px);
+  background: #23201b;
+  border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
+  box-shadow:
+    0 2px 6px rgba(42, 34, 24, 0.08),
+    0 20px 48px rgba(42, 34, 24, 0.13);
 }
 
-.variant-a-img {
+.spread-photo {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   transform: scale(1);
-  transition: transform 520ms @ease-out;
+  transition: transform 640ms @ease-out;
 
   &.is-hero-hidden {
     opacity: 0;
@@ -379,350 +403,309 @@ onBeforeUnmount(() => {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .variant-a-stage:hover .variant-a-img {
-    transform: scale(1.018);
+  .spread-photo-stage:hover .spread-photo {
+    transform: scale(1.016);
   }
 }
 
-.exhibition-fade-enter-active,
-.exhibition-fade-leave-active {
-  transition:
-    opacity 320ms @ease-out,
-    transform 360ms @ease-out;
-}
-
-.exhibition-fade-enter-from {
-  opacity: 0;
-  transform: scale(1.018);
-}
-
-.exhibition-fade-leave-to {
-  opacity: 0;
-}
-
-.variant-a-placard {
-  position: relative;
-  flex: 0 0 clamp(270px, 34%, 350px);
-  padding: 28px 30px 26px;
-  box-sizing: border-box;
+.spread-aside {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  color: #23201b;
-  background-color: #f8f5ee;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #fbf9f4 0%, #f7f3eb 55%, #f2ece0 100%);
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 18px;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      rgba(46, 38, 28, 0.1) 0%,
-      rgba(46, 38, 28, 0.03) 40%,
-      rgba(46, 38, 28, 0) 100%
-    );
-  }
+  min-height: 100%;
+  padding: 18px 0 2px;
+  box-sizing: border-box;
+  gap: 36px;
 }
 
-.placard-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.spread-editorial {
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
-.placard-date {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  padding-top: 6px;
-}
-
-.placard-year {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #23201b;
-}
-
-.placard-sep {
-  font-size: 16px;
-  color: rgba(97, 138, 84, 0.65);
-}
-
-.placard-month {
-  font-size: 20px;
-  font-weight: 600;
-  color: @ui-color-primary;
-}
-
-.placard-stamp {
-  flex-shrink: 0;
-  opacity: 0.88;
-}
-
-.placard-body {
-  text-align: left;
-  background: transparent;
-  border: 0;
+.spread-text-trigger {
+  display: block;
+  width: 100%;
   padding: 0;
-  margin: auto 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
   cursor: pointer;
   color: inherit;
   font-family: inherit;
 }
 
-.placard-rule {
-  width: 36px;
-  height: 1.5px;
-  background: rgba(97, 138, 84, 0.52);
-  margin-bottom: 14px;
-}
-
-.placard-from {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.spread-date {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: @ui-color-secondary;
+  font-variant-numeric: tabular-nums;
+  color: #8c8376;
 }
 
-.placard-main-area {
-  margin-top: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(43, 78, 32, 0.85);
-}
-
-.placard-sub-area {
-  margin-top: 4px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: #23201b;
+.spread-title {
+  margin: 14px 0 0;
+  font-family: @serif-font;
+  font-size: clamp(26px, 2.2vw, 34px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  color: #24201a;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.placard-footer {
-  padding-top: 18px;
-  border-top: 1px solid rgba(84, 72, 56, 0.12);
+.spread-region {
+  margin-top: 10px;
+  font-family: @serif-font;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: #776e62;
 }
 
-.placard-switcher {
+.spread-open-hint {
+  display: inline-block;
+  margin-top: 24px;
+  padding-bottom: 3px;
+  font-family: @serif-font;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #6f665a;
+  border-bottom: 1px solid rgba(74, 64, 52, 0.25);
+  transition:
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spread-text-trigger:hover .spread-open-hint {
+    color: #24201a;
+    border-color: rgba(36, 32, 26, 0.72);
+  }
+}
+
+.contact-sheet {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 14px;
 }
 
-.placard-index-btn {
-  flex: 1;
+.contact-frame {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 4px 0;
+  padding: 0 0 6px;
   border: 0;
   background: transparent;
   cursor: pointer;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgba(84, 72, 56, 0.42);
-  transition: color 180ms ease;
+  opacity: 0.48;
+  transition:
+    opacity 220ms ease,
+    transform 240ms @ease-out;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: #24201a;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 280ms @ease-out;
+  }
 
   &.active {
-    color: @ui-color-primary;
+    opacity: 1;
+
+    &::after {
+      transform: scaleX(1);
+    }
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .placard-index-btn:hover {
-    color: #23201b;
+  .contact-frame:hover {
+    opacity: 0.92;
   }
 }
 
-.placard-index-track {
-  position: relative;
-  width: 100%;
-  height: 2px;
+.contact-thumb {
+  width: 68px;
+  aspect-ratio: 3 / 2;
+  display: block;
+  object-fit: cover;
   border-radius: 1px;
-  background: rgba(84, 72, 56, 0.14);
-  overflow: hidden;
-}
-
-.placard-index-fill {
-  position: absolute;
-  inset: 0;
-  background: @ui-color-secondary;
-  transform-origin: left center;
-  animation: placard-progress 8s linear forwards;
-
-  &.paused {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes placard-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* =========================================================
-   Variant C: Curated Tabletop Triptych
-   ========================================================= */
-.variant-c-tabletop {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 26px;
-  align-items: center;
-  padding: 20px 6px 26px;
-}
-
-.triptych-card {
-  position: relative;
-  cursor: pointer;
-  border-radius: 7px;
-  padding: 14px 14px 46px;
-  box-sizing: border-box;
-  background-color: #f8f5ef;
-  border: 1px solid rgba(68, 58, 46, 0.09);
-  box-shadow:
-    0 4px 12px rgba(46, 38, 28, 0.08),
-    0 16px 36px rgba(46, 38, 28, 0.08);
-  outline: none;
-  z-index: 1;
-  transition:
-    transform 340ms @ease-out,
-    opacity 240ms ease,
-    box-shadow 320ms @ease-out;
-}
-
-.triptych-card--0 {
-  transform: translateY(10px) rotate(-2.4deg);
-}
-
-.triptych-card--1 {
-  z-index: 2;
-  transform: translateY(-8px) rotate(0.6deg) scale(1.03);
-  box-shadow:
-    0 6px 16px rgba(46, 38, 28, 0.1),
-    0 22px 46px rgba(46, 38, 28, 0.11);
-}
-
-.triptych-card--2 {
-  transform: translateY(12px) rotate(2.2deg);
-}
-
-.triptych-photo-wrap {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 2px;
   background: #23201b;
 }
 
-.triptych-img {
+.contact-index {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: #7c7367;
+}
+
+/* =========================================================
+   Variant 2: Museum Wall Print (Single Matted Print + Plaque)
+   ========================================================= */
+.museum-layout {
+  padding: 6px 0 22px;
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid rgba(74, 64, 52, 0.1);
+}
+
+.museum-piece {
+  width: 100%;
+  max-width: 780px;
+}
+
+.museum-mat {
+  padding: 18px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background-color: #faf7f1;
+  border: 1px solid rgba(74, 64, 52, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(42, 34, 24, 0.06),
+    0 22px 54px rgba(42, 34, 24, 0.11);
+  cursor: pointer;
+}
+
+.museum-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: clamp(340px, 50vh, 450px);
+  overflow: hidden;
+  background: #23201b;
+  box-shadow: inset 0 0 0 1px rgba(42, 34, 24, 0.12);
+}
+
+.museum-photo {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
+  transform: scale(1);
+  transition: transform 640ms @ease-out;
 
   &.is-hero-hidden {
     opacity: 0;
   }
 }
 
-.triptych-meta {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+@media (hover: hover) and (pointer: fine) {
+  .museum-mat:hover .museum-photo {
+    transform: scale(1.014);
+  }
 }
 
-.triptych-location {
+.museum-plaque {
+  margin-top: 18px;
+  padding: 0 2px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.plaque-caption {
   min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.plaque-title {
+  font-family: @serif-font;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #24201a;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(43, 78, 32, 0.86);
 }
 
-.triptych-date {
+.plaque-meta {
   flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-  color: rgba(97, 138, 84, 0.85);
+  color: #887f73;
 }
 
-.triptych-stamp {
-  position: absolute;
-  right: -4px;
-  top: -6px;
-  opacity: 0.62;
-  pointer-events: none;
+.plaque-pager {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #7c7367;
+}
+
+.plaque-nav-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  color: #7c7367;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 160ms ease,
+    transform 160ms @ease-out;
+
+  &:active {
+    transform: scale(0.9);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .variant-c-tabletop:hover .triptych-card:not(:hover) {
-    opacity: 0.86;
-  }
-
-  .triptych-card:hover {
-    z-index: 5;
-    opacity: 1;
-    transform: translateY(-10px) rotate(0deg) scale(1.035);
-    box-shadow:
-      0 12px 26px rgba(46, 38, 28, 0.14),
-      0 28px 58px rgba(46, 38, 28, 0.12);
+  .plaque-nav-btn:hover {
+    color: #24201a;
   }
 }
 
-.triptych-card:focus-visible {
-  z-index: 5;
-  transform: translateY(-10px) rotate(0deg) scale(1.035);
-  box-shadow:
-    0 0 0 2px rgba(43, 78, 32, 0.48),
-    0 16px 36px rgba(46, 38, 28, 0.14);
+.plaque-count {
+  min-width: 34px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .variant-a-img,
-  .triptych-card {
+  .spread-photo,
+  .museum-photo,
+  .contact-frame {
     transition: opacity 180ms ease;
   }
 
-  .triptych-card:hover {
+  .spread-photo-stage:hover .spread-photo,
+  .museum-mat:hover .museum-photo {
     transform: none;
-  }
-
-  .placard-index-fill {
-    animation: none;
   }
 }
 </style>
