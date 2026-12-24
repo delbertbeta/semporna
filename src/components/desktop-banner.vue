@@ -7,7 +7,7 @@
     @keydown.left.prevent="stepSlide(-1)"
     @keydown.right.prevent="stepSlide(1)"
   >
-    <div class="accordion-track">
+    <div ref="trackRef" class="accordion-track">
       <div
         v-for="(album, idx) in featuredAlbums"
         :key="album.id"
@@ -34,38 +34,39 @@
             'is-hero-hidden':
               idx === activeIndex && hiddenSourceKey === `banner:${album.id}`,
           }"
+          :style="photoStyle"
           :data-album-banner-id="album.id"
           :src="getBannerPosterSrc(album)"
           :alt="formatLocation(album)"
         />
+
+        <!-- Inactive slim overlay -->
         <div class="panel-slim-scrim" aria-hidden="true" />
         <span class="panel-slim-label" aria-hidden="true">
           {{ album.subArea || album.mainArea }}
         </span>
+
+        <!-- Active open bottom editorial caption -->
+        <div class="panel-open-scrim" aria-hidden="true" />
+        <div class="panel-open-caption" aria-hidden="true">
+          <div class="panel-open-title">
+            {{ album.subArea || album.mainArea }}
+          </div>
+          <div class="panel-open-meta">
+            <template v-if="album.mainArea && album.subArea">
+              {{ album.mainArea }} ·
+            </template>
+            {{ dayjs(album.date).format('YYYY.MM') }}
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="accordion-footer">
-      <transition name="caption-fade" mode="out-in">
-        <button
-          :key="activeAlbum.id"
-          type="button"
-          class="accordion-caption"
-          @click="handleOpenActive(activeAlbum)"
-        >
-          <span class="caption-title">{{
-            activeAlbum.subArea || activeAlbum.mainArea
-          }}</span>
-          <span class="caption-meta">
-            <template v-if="activeAlbum.mainArea && activeAlbum.subArea">
-              {{ activeAlbum.mainArea }} ·
-            </template>
-            {{ dayjs(activeAlbum.date).format('YYYY.MM') }}
-          </span>
-        </button>
-      </transition>
-
-      <div v-if="featuredAlbums.length > 1" class="accordion-controls">
+    <div v-if="featuredAlbums.length > 1" class="accordion-footer">
+      <span class="accordion-counter">
+        {{ activeIndex + 1 }} / {{ featuredAlbums.length }}
+      </span>
+      <div class="accordion-controls">
         <button
           type="button"
           class="control-btn"
@@ -88,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import dayjs from 'dayjs';
 import { ChevronLeftIcon, ChevronRightIcon } from '@animateicons/vue/lucide';
@@ -96,6 +97,9 @@ import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
+
+const SLIM_WIDTH = 64;
+const TRACK_GAP = 10;
 
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
@@ -105,6 +109,58 @@ const { hiddenSourceKey } = storeToRefs(appStore);
 const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
 const hasInitializedIndex = ref(false);
+const trackRef = ref<HTMLDivElement | null>(null);
+const trackWidth = ref(0);
+const trackHeight = ref(0);
+let resizeObserver: ResizeObserver | null = null;
+
+const openPanelWidth = computed(() => {
+  const count = featuredAlbums.value.length;
+  if (!trackWidth.value || count === 0) {
+    return 0;
+  }
+  const collapsedTotal = Math.max(0, count - 1) * (SLIM_WIDTH + TRACK_GAP);
+  return Math.max(320, Math.round(trackWidth.value - collapsedTotal));
+});
+
+const photoStyle = computed(() => {
+  if (!openPanelWidth.value || !trackHeight.value) {
+    return undefined;
+  }
+  return {
+    width: `${openPanelWidth.value}px`,
+    height: `${trackHeight.value}px`,
+  };
+});
+
+const syncTrackSize = () => {
+  if (trackRef.value) {
+    trackWidth.value = trackRef.value.clientWidth;
+    trackHeight.value = trackRef.value.clientHeight;
+  }
+};
+
+watch(trackRef, (el) => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  if (!el) {
+    return;
+  }
+  syncTrackSize();
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(syncTrackSize);
+    resizeObserver.observe(el);
+  }
+});
+
+onMounted(() => {
+  syncTrackSize();
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+});
 
 watch(
   () => featuredAlbums.value.length,
@@ -154,16 +210,6 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
     sourceKind: 'banner',
   });
 };
-
-const handleOpenActive = (album: AlbumMeta) => {
-  const img = document.querySelector(
-    '.accordion-panel.is-open img'
-  ) as HTMLImageElement | null;
-  void appStore.openAlbumModal(album, {
-    el: img,
-    sourceKind: 'banner',
-  });
-};
 </script>
 
 <style lang="less" scoped>
@@ -173,12 +219,12 @@ const handleOpenActive = (album: AlbumMeta) => {
 
 .desktop-banner {
   box-sizing: border-box;
-  margin: 40px 88px 48px 368px;
+  margin: 40px 88px 44px 368px;
 }
 
 .accordion-track {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: 10px;
   height: clamp(380px, 53vh, 470px);
   width: 100%;
@@ -186,7 +232,6 @@ const handleOpenActive = (album: AlbumMeta) => {
 
 .accordion-panel {
   position: relative;
-  height: 100%;
   border-radius: 10px;
   overflow: hidden;
   cursor: pointer;
@@ -195,19 +240,24 @@ const handleOpenActive = (album: AlbumMeta) => {
   flex: 0 0 64px;
   min-width: 64px;
   transition:
-    flex-grow 520ms @glide-ease,
+    flex-grow 500ms @glide-ease,
+    height 420ms @glide-ease,
     box-shadow 420ms @glide-ease;
 
   &.is-slim {
     flex-grow: 0;
-    box-shadow: 0 2px 8px rgba(42, 34, 24, 0.06);
+    height: calc(100% - 20px);
+    border: 1px solid rgba(68, 58, 46, 0.14);
+    box-sizing: border-box;
+    box-shadow: 0 2px 6px rgba(42, 34, 24, 0.05);
   }
 
   &.is-open {
     flex-grow: 1;
+    height: 100%;
     box-shadow:
       0 4px 12px rgba(42, 34, 24, 0.08),
-      0 18px 42px rgba(42, 34, 24, 0.11);
+      0 18px 42px rgba(42, 34, 24, 0.12);
   }
 
   &:focus-visible {
@@ -215,17 +265,19 @@ const handleOpenActive = (album: AlbumMeta) => {
   }
 }
 
+/* Fixed open-panel dimensions so expanding reveals like a curtain with zero image zoom */
 .panel-photo {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   width: 100%;
   height: 100%;
+  max-width: none;
   display: block;
   object-fit: cover;
-  transform: scale(1.04);
-  filter: brightness(0.76) saturate(0.82);
+  filter: brightness(0.56) saturate(0.42);
   transition:
-    transform 560ms @glide-ease,
     filter 420ms @glide-ease,
     opacity 180ms ease;
 
@@ -235,7 +287,6 @@ const handleOpenActive = (album: AlbumMeta) => {
 }
 
 .accordion-panel.is-open .panel-photo {
-  transform: scale(1);
   filter: brightness(1) saturate(1);
 }
 
@@ -245,9 +296,9 @@ const handleOpenActive = (album: AlbumMeta) => {
   pointer-events: none;
   background: linear-gradient(
     to top,
-    rgba(24, 21, 18, 0.58) 0%,
-    rgba(24, 21, 18, 0.14) 42%,
-    rgba(24, 21, 18, 0.04) 100%
+    rgba(20, 18, 15, 0.72) 0%,
+    rgba(20, 18, 15, 0.28) 45%,
+    rgba(20, 18, 15, 0.18) 100%
   );
   opacity: 1;
   transition: opacity 320ms @glide-ease;
@@ -261,17 +312,18 @@ const handleOpenActive = (album: AlbumMeta) => {
   position: absolute;
   left: 50%;
   bottom: 18px;
-  transform: translateX(-50%) rotate(180deg);
+  transform: translateX(-50%);
   writing-mode: vertical-rl;
-  max-height: 55%;
+  text-orientation: mixed;
+  max-height: 58%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   pointer-events: none;
   opacity: 0.92;
   transition: opacity 200ms ease;
@@ -281,60 +333,100 @@ const handleOpenActive = (album: AlbumMeta) => {
   opacity: 0;
 }
 
+.panel-open-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 128px;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(18, 16, 14, 0.62) 0%,
+    rgba(18, 16, 14, 0.22) 56%,
+    rgba(18, 16, 14, 0) 100%
+  );
+  opacity: 0;
+  transition: opacity 320ms @glide-ease;
+}
+
+.panel-open-caption {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 20px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 260ms @glide-ease,
+    transform 300ms @glide-ease;
+}
+
+.accordion-panel.is-open {
+  .panel-open-scrim {
+    opacity: 1;
+    transition-delay: 80ms;
+  }
+
+  .panel-open-caption {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 140ms;
+  }
+}
+
+.panel-open-title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-open-meta {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .accordion-panel.is-slim:hover {
     .panel-photo {
-      filter: brightness(0.9) saturate(0.96);
-      transform: scale(1.07);
+      filter: brightness(0.82) saturate(0.78);
+    }
+
+    .panel-slim-scrim {
+      opacity: 0.72;
     }
 
     .panel-slim-label {
       opacity: 1;
     }
   }
-
-  .accordion-panel.is-open:hover .panel-photo {
-    transform: scale(1.014);
-  }
 }
 
 .accordion-footer {
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 0 2px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
-.accordion-caption {
-  min-width: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-}
-
-.caption-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #24201a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.caption-meta {
-  flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 500;
+.accordion-counter {
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #857d72;
+  letter-spacing: 0.06em;
+  color: #8c8479;
 }
 
 .accordion-controls {
@@ -375,27 +467,13 @@ const handleOpenActive = (album: AlbumMeta) => {
   }
 }
 
-.caption-fade-enter-active,
-.caption-fade-leave-active {
-  transition:
-    opacity 200ms @glide-ease,
-    transform 220ms @glide-ease;
-}
-
-.caption-fade-enter-from {
-  opacity: 0;
-  transform: translateY(3px);
-}
-
-.caption-fade-leave-to {
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .accordion-panel,
   .panel-photo,
   .panel-slim-scrim,
-  .panel-slim-label {
+  .panel-slim-label,
+  .panel-open-scrim,
+  .panel-open-caption {
     transition: opacity 160ms ease;
   }
 }
