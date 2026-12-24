@@ -124,8 +124,8 @@ const handleItemClick = () => {
   transition: z-index 0ms linear 340ms;
 
   &.is-book-enabled {
-    perspective: 1150px;
-    perspective-origin: 90% 50%;
+    perspective: 1350px;
+    perspective-origin: 92% 50%;
     overflow: visible;
   }
 
@@ -324,39 +324,39 @@ const handleItemClick = () => {
   }
 
   /* Use fractional negative degrees so Rsbuild's CSS minifier does not
-     normalize integer negative angles (e.g. -32deg -> 328deg). */
+     normalize integer negative angles (e.g. -22deg -> 338deg). */
   .book-cover {
-    transform: translateZ(3px) rotateY(-31.5deg);
-    transition: transform 420ms @book-open-ease 0ms;
+    transform: translateZ(3px) rotateY(-22.5deg);
+    transition: transform 380ms @book-open-ease 0ms;
   }
 
   .book-page--1 {
-    transform: translateZ(2.4px) rotateY(-22.1deg);
-    transition: transform 420ms @book-open-ease 28ms;
+    transform: translateZ(2.4px) rotateY(-15.8deg);
+    transition: transform 380ms @book-open-ease 28ms;
 
     .book-page-shade {
-      opacity: 0.8;
-      transition: opacity 380ms @book-open-ease 28ms;
+      opacity: 0.72;
+      transition: opacity 340ms @book-open-ease 28ms;
     }
   }
 
   .book-page--2 {
-    transform: translateZ(1.8px) rotateY(-15.4deg);
-    transition: transform 420ms @book-open-ease 56ms;
+    transform: translateZ(1.8px) rotateY(-11.1deg);
+    transition: transform 380ms @book-open-ease 56ms;
 
     .book-page-shade {
-      opacity: 0.6;
-      transition: opacity 380ms @book-open-ease 56ms;
+      opacity: 0.55;
+      transition: opacity 340ms @book-open-ease 56ms;
     }
   }
 
   .book-page--3 {
-    transform: translateZ(1.2px) rotateY(-10.8deg);
-    transition: transform 420ms @book-open-ease 84ms;
+    transform: translateZ(1.2px) rotateY(-7.8deg);
+    transition: transform 380ms @book-open-ease 84ms;
 
     .book-page-shade {
-      opacity: 0.45;
-      transition: opacity 380ms @book-open-ease 84ms;
+      opacity: 0.4;
+      transition: opacity 340ms @book-open-ease 84ms;
     }
   }
 

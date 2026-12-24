@@ -3,18 +3,15 @@
     <div class="postcard-watermark">
       <svg-icon name="stamp-bg" class="postcard-stamp-bg" />
     </div>
-    <svg-icon name="stamp.min" class="postcard-stamp" :height="92" :width="92" />
+    <svg-icon name="stamp.min" class="postcard-stamp" :height="88" :width="88" />
     <div class="postcard-fore-edge">
-      <div class="postcard-date">
-        <span class="postcard-month">{{ dayJsObj.format('MM') }}</span>
-        <span class="postcard-year">{{ dayJsObj.format('YYYY') }}</span>
-      </div>
       <div class="postcard-rule" />
       <div class="postcard-lines">
         <span class="postcard-line" />
         <span class="postcard-line postcard-line--short" />
         <span class="postcard-line" />
         <span class="postcard-line postcard-line--mid" />
+        <span class="postcard-line postcard-line--short" />
       </div>
     </div>
   </div>
@@ -22,12 +19,8 @@
 
 <script setup lang="ts">
 import { AlbumMeta } from '@/typings';
-import dayjs from 'dayjs';
-import { computed } from 'vue';
 
-const props = defineProps<{ item: AlbumMeta }>();
-
-const dayJsObj = computed(() => dayjs(props.item.date));
+defineProps<{ item: AlbumMeta }>();
 </script>
 
 <style lang="less">
@@ -44,7 +37,7 @@ const dayJsObj = computed(() => dayjs(props.item.date));
 .postcard-watermark {
   position: absolute;
   inset: 16px 8px 16px 16px;
-  opacity: 0.22;
+  opacity: 0.2;
   pointer-events: none;
 }
 
@@ -60,9 +53,9 @@ const dayJsObj = computed(() => dayjs(props.item.date));
 
 .postcard-stamp {
   position: absolute;
-  right: -8px;
-  top: 8px;
-  opacity: 0.88;
+  right: -10px;
+  top: 10px;
+  opacity: 0.85;
   pointer-events: none;
   z-index: 1;
 }
@@ -70,9 +63,9 @@ const dayJsObj = computed(() => dayjs(props.item.date));
 .postcard-fore-edge {
   position: absolute;
   top: 108px;
-  right: 10px;
+  right: 8px;
   bottom: 24px;
-  width: 44px;
+  width: 32px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -81,42 +74,19 @@ const dayJsObj = computed(() => dayjs(props.item.date));
   pointer-events: none;
 }
 
-.postcard-date {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.postcard-month {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: @ui-color-primary;
-}
-
-.postcard-year {
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: @ui-color-secondary;
-}
-
 .postcard-rule {
-  width: 24px;
+  width: 20px;
   height: 1.5px;
-  margin: 10px 0 12px;
-  background-color: rgba(97, 138, 84, 0.45);
+  margin-bottom: 12px;
+  background-color: rgba(97, 138, 84, 0.42);
 }
 
 .postcard-lines {
-  width: 34px;
+  width: 28px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 9px;
 }
 
 .postcard-line {
@@ -127,7 +97,7 @@ const dayJsObj = computed(() => dayjs(props.item.date));
   background-color: rgba(84, 72, 56, 0.16);
 
   &--short {
-    width: 68%;
+    width: 66%;
   }
 
   &--mid {
