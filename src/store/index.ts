@@ -190,7 +190,8 @@ export const useAppStore = defineStore('app', () => {
       const sourceRect = unscaleRectFromCenter(rawRect, stageScale, vw, vh);
 
       if (sourceRect.width > 0 && sourceRect.height > 0) {
-        const radius = parseElementRadius(sourceEl);
+        const radius =
+          parseElementRadius(sourceEl) || parseElementRadius(rectEl);
         const src =
           sourceEl.currentSrc || sourceEl.src || item.poster.objectPath;
         const sourceKey = `${sourceKind}:${albumId}`;
@@ -324,6 +325,7 @@ export const useAppStore = defineStore('app', () => {
       (destMatch.el
         .closest('.image-box')
         ?.querySelector('.hero-rect-anchor') as HTMLElement | null) ??
+      (destMatch.el.closest('.accordion-panel') as HTMLElement | null) ??
       destMatch.el;
     const stageScale = getCurrentStageScale();
     const destRect = unscaleRectFromCenter(
@@ -339,7 +341,8 @@ export const useAppStore = defineStore('app', () => {
       return false;
     }
 
-    const destRadius = parseElementRadius(destMatch.el);
+    const destRadius =
+      parseElementRadius(destMatch.el) || parseElementRadius(destRectEl);
     const targetRect = computeAlbumModalRect(vw, vh, isMobile);
     const metrics = computeFlipCardMetrics({
       sourceRect: destRect,

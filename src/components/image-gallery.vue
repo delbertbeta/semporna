@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="scrollWrapperRef"
     class="scroll-wrapper"
     :class="{ 'scroll-locked': !isMobile && isAnyModalOpen }"
     @scroll="handleScroll"
@@ -13,7 +14,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, onUnmounted } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import ImageList from './image-list.vue';
 import FullScreenBanner from './full-screen-banner.vue';
 import DesktopBanner from './desktop-banner.vue';
@@ -23,6 +24,7 @@ import { useAppStore } from '@/store';
 import { storeToRefs } from 'pinia';
 import { throttle } from 'lodash-es';
 import { useScrollOffset } from '@/composables/useScrollOffset';
+import { useScrollParallax } from '@/composables/useScrollParallax';
 import MobileMonthTabs from './mobile-month-tabs.vue';
 import { useThemeColor } from '@/composables/useThemeColor';
 import { HOME_THEME_COLOR } from '@/utils/browser-theme';
@@ -31,8 +33,14 @@ const store = useAlbumStore();
 const appStore = useAppStore();
 const { isAnyModalOpen } = storeToRefs(appStore);
 const { isMobile, scrollOffset } = useScrollOffset();
+const scrollWrapperRef = ref<HTMLElement | null>(null);
 
 useThemeColor(computed(() => (isMobile.value ? '' : HOME_THEME_COLOR)));
+useScrollParallax({
+  scrollContainerRef: scrollWrapperRef,
+  isMobile,
+  isPaused: isAnyModalOpen,
+});
 
 const handleScroll = throttle(() => {
   const imageItems = document.querySelectorAll(

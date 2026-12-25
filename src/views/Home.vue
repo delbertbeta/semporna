@@ -1,5 +1,6 @@
 <template>
   <div class="home-container">
+    <div class="home-bg-pattern" aria-hidden="true" />
     <div class="home-stage" :class="{ 'is-pushed-back': isStagePushedBack }">
       <about-block></about-block>
       <image-gallery></image-gallery>
@@ -25,26 +26,27 @@ const { isStagePushedBack } = storeToRefs(appStore);
 .home-container {
   height: 100%;
   position: relative;
+}
 
-  &:before {
-    content: ' ';
-    display: block;
-    position: absolute;
-    z-index: -1;
-    height: 100%;
-    left: 0;
-    width: 100%;
-    top: 0;
-    background-image: url('../assets/img/bg-pattern.png');
-    background-repeat: repeat;
-    opacity: 0.32;
-  }
+.home-bg-pattern {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(100vh + 520px);
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('../assets/img/bg-pattern.png');
+  background-repeat: repeat;
+  opacity: 0.32;
+  transform: translate3d(0, 0, 0);
 }
 
 .home-stage {
   height: 100%;
   width: 100%;
   position: relative;
+  z-index: 1;
   transform-origin: center center;
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -58,10 +60,6 @@ const { isStagePushedBack } = storeToRefs(appStore);
     height: auto;
     min-height: 100dvh;
     background-color: #f7f5f0;
-
-    &:before {
-      z-index: 0;
-    }
   }
 
   .home-stage,

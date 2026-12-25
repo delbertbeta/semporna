@@ -51,11 +51,13 @@
         <!-- Active open bottom editorial caption -->
         <div class="panel-open-scrim" aria-hidden="true" />
         <div class="panel-open-caption" aria-hidden="true">
-          <div class="panel-open-title">
-            {{ formatLocation(album) }}
-          </div>
-          <div class="panel-open-meta">
-            {{ dayjs(album.date).format('YYYY.MM') }}
+          <div class="panel-open-caption-inner">
+            <div class="panel-open-title">
+              {{ formatLocation(album) }}
+            </div>
+            <div class="panel-open-meta">
+              {{ dayjs(album.date).format('YYYY.MM') }}
+            </div>
           </div>
         </div>
       </div>
@@ -117,6 +119,7 @@ import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
+import { DESKTOP_BANNER_BLEED } from '@/utils/scroll-parallax';
 
 const SLIM_WIDTH = 64;
 const TRACK_GAP = 10;
@@ -157,7 +160,7 @@ const photoStyle = computed(() => {
   }
   return {
     width: `${openPanelWidth.value}px`,
-    height: `${trackHeight.value}px`,
+    height: `${trackHeight.value + DESKTOP_BANNER_BLEED * 2}px`,
   };
 });
 
@@ -239,6 +242,7 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   const img = panel?.querySelector('img') as HTMLImageElement | null;
   void appStore.openAlbumModal(album, {
     el: img,
+    rectEl: panel,
     sourceKind: 'banner',
   });
 };
@@ -288,14 +292,15 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   }
 }
 
-/* Fixed open-panel dimensions so expanding reveals like a curtain with zero image zoom */
+/* Fixed open-panel dimensions (with vertical parallax bleed) so expanding
+   reveals like a curtain with zero horizontal zoom */
 .panel-photo {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   width: 100%;
-  height: 100%;
+  height: calc(100% + 72px);
   max-width: none;
   display: block;
   object-fit: cover;
