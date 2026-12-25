@@ -105,7 +105,7 @@ onUnmounted(() => {
     position: relative;
     height: auto;
     overflow-y: unset;
-    padding-bottom: calc(@safe-area-bottom + 72px);
+    padding-bottom: calc(@safe-area-bottom + 16px);
     box-sizing: border-box;
   }
 }
