@@ -1,17 +1,14 @@
-export type MobileBannerVariant = 'peek' | 'print' | 'cinema';
+export type MobileBannerVariant = 'accordion' | 'loupe';
 
-export const DEFAULT_MOBILE_BANNER_VARIANT: MobileBannerVariant = 'peek';
+export const DEFAULT_MOBILE_BANNER_VARIANT: MobileBannerVariant = 'accordion';
 
 const MOBILE_BANNER_ALIASES: Record<string, MobileBannerVariant> = {
-  peek: 'peek',
-  '1': 'peek',
-  a: 'peek',
-  print: 'print',
-  '2': 'print',
-  b: 'print',
-  cinema: 'cinema',
-  '3': 'cinema',
-  c: 'cinema',
+  accordion: 'accordion',
+  '2': 'accordion',
+  a: 'accordion',
+  loupe: 'loupe',
+  '3': 'loupe',
+  b: 'loupe',
 };
 
 export const parseMobileBannerVariant = (
@@ -38,6 +35,16 @@ export const parseMobileBannerVariant = (
   return MOBILE_BANNER_ALIASES[raw] ?? DEFAULT_MOBILE_BANNER_VARIANT;
 };
 
-export const usesPaperMobileHeader = (
-  variant: MobileBannerVariant
-): boolean => variant !== 'cinema';
+export const resolveScrubFrameIndex = (
+  clientX: number,
+  rectLeft: number,
+  rectWidth: number,
+  count: number
+): number => {
+  if (count <= 1 || rectWidth <= 0) {
+    return 0;
+  }
+  const ratio = (clientX - rectLeft) / rectWidth;
+  const clamped = Math.min(Math.max(ratio, 0), 0.999999);
+  return Math.floor(clamped * count);
+};
