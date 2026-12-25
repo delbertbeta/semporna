@@ -1,5 +1,9 @@
 <template>
-  <div class="home-container">
+  <div
+    class="home-container"
+    :data-intro-variant="introVariant"
+    :data-intro-stage="introStage"
+  >
     <div class="home-stage" :class="{ 'is-pushed-back': isStagePushedBack }">
       <about-block></about-block>
       <image-gallery></image-gallery>
@@ -18,7 +22,7 @@ import AlbumHeroOverlay from '../components/album-hero-overlay.vue';
 import { useAppStore } from '@/store';
 
 const appStore = useAppStore();
-const { isStagePushedBack } = storeToRefs(appStore);
+const { isStagePushedBack, introVariant, introStage } = storeToRefs(appStore);
 </script>
 
 <style lang="less" scoped>

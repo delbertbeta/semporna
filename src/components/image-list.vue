@@ -8,7 +8,7 @@
     :gap="isMobile ? 12 : 32"
   >
     <template #default="{ item, index }">
-      <image-item :item="item" :key="index" />
+      <image-item :item="item" :index="index" :key="index" />
     </template>
   </masonry-wall>
 </template>

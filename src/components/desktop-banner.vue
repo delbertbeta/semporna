@@ -1,7 +1,9 @@
 <template>
   <section
     v-if="featuredAlbums.length && activeAlbum"
-    class="desktop-banner full-screen-banner fade-in"
+    class="desktop-banner full-screen-banner"
+    :data-intro-variant="introVariant"
+    :data-intro-stage="introStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
     @mouseenter="isHovered = true"
@@ -18,6 +20,7 @@
           'is-open swiper-slide-active': idx === activeIndex,
           'is-slim': idx !== activeIndex,
         }"
+        :style="getPanelIntroStyle(idx)"
         role="button"
         tabindex="0"
         :aria-label="
@@ -117,6 +120,7 @@ import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
+import { getBannerPanelIntroDelayMs } from '@/utils/intro-animation';
 
 const SLIM_WIDTH = 64;
 const TRACK_GAP = 10;
@@ -124,7 +128,8 @@ const TRACK_GAP = 10;
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
 const { albums } = storeToRefs(albumStore);
-const { isAnyModalOpen, hiddenSourceKey } = storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey, introVariant, introStage } =
+  storeToRefs(appStore);
 
 const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
@@ -139,8 +144,14 @@ const isAutoplayPaused = computed(
   () =>
     isHovered.value ||
     isAnyModalOpen.value ||
+    introStage.value !== 'done' ||
     featuredAlbums.value.length <= 1
 );
+
+const getPanelIntroStyle = (idx: number) =>
+  introStage.value !== 'done'
+    ? { '--panel-intro-delay': `${getBannerPanelIntroDelayMs(idx)}ms` }
+    : undefined;
 
 const openPanelWidth = computed(() => {
   const count = featuredAlbums.value.length;
@@ -210,6 +221,9 @@ const formatLocation = (album: AlbumMeta) =>
   [album.mainArea, album.subArea].filter(Boolean).join(' · ');
 
 const selectSlide = (idx: number) => {
+  if (introStage.value !== 'done') {
+    appStore.completeIntroEntrance();
+  }
   activeIndex.value = idx;
   progressKey.value += 1;
 };
@@ -218,6 +232,9 @@ const stepSlide = (delta: number) => {
   const total = featuredAlbums.value.length;
   if (total <= 1) {
     return;
+  }
+  if (introStage.value !== 'done') {
+    appStore.completeIntroEntrance();
   }
   activeIndex.value = (activeIndex.value + delta + total) % total;
   progressKey.value += 1;
@@ -544,6 +561,15 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .desktop-banner .accordion-panel,
+  .desktop-banner .accordion-track,
+  .desktop-banner .accordion-footer,
+  .desktop-banner .panel-photo,
+  .desktop-banner .panel-open-caption {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
   .accordion-panel,
   .panel-photo,
   .panel-slim-scrim,
@@ -556,6 +582,145 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
 
   .dot-fill {
     animation: none;
+  }
+}
+
+.desktop-banner[data-intro-stage='loading']:not([data-intro-variant='off']) {
+  .accordion-panel,
+  .accordion-footer {
+    opacity: 0;
+  }
+}
+
+/* Variant A: Editorial Curtain Fan-Out */
+.desktop-banner[data-intro-stage='entering'][data-intro-variant='curtain'] {
+  .accordion-panel {
+    animation: banner-panel-curtain 640ms var(--ease-out)
+      var(--panel-intro-delay, 0ms) both;
+  }
+
+  .accordion-panel.is-open .panel-photo {
+    animation: banner-photo-settle 780ms @glide-ease 0ms both;
+  }
+
+  .accordion-panel.is-open .panel-open-caption {
+    animation: banner-caption-rise 420ms var(--ease-out) 220ms both;
+  }
+
+  .accordion-footer {
+    animation: banner-footer-fade 320ms var(--ease-out) 320ms both;
+  }
+}
+
+/* Variant B: Darkroom Aperture Exposure */
+.desktop-banner[data-intro-stage='entering'][data-intro-variant='darkroom'] {
+  .accordion-panel {
+    animation: banner-panel-darkroom 760ms @glide-ease
+      var(--panel-intro-delay, 0ms) both;
+  }
+
+  .accordion-panel.is-open .panel-photo {
+    animation: banner-photo-expose 840ms @glide-ease 0ms both;
+  }
+
+  .accordion-panel.is-open .panel-open-caption {
+    animation: banner-caption-rise 440ms var(--ease-out) 260ms both;
+  }
+
+  .accordion-footer {
+    animation: banner-footer-fade 300ms var(--ease-out) 400ms both;
+  }
+}
+
+/* Variant C: Crisp Accordion Unfold */
+.desktop-banner[data-intro-stage='entering'][data-intro-variant='choreo'] {
+  .accordion-track {
+    animation: banner-track-unfold 560ms var(--ease-out) 0ms both;
+  }
+
+  .accordion-panel.is-open .panel-open-caption {
+    animation: banner-caption-rise 360ms var(--ease-out) 180ms both;
+  }
+
+  .accordion-footer {
+    animation: banner-footer-fade 260ms var(--ease-out) 240ms both;
+  }
+}
+
+@keyframes banner-panel-curtain {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0 round 16px);
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 16px);
+    transform: translateY(0);
+  }
+}
+
+@keyframes banner-panel-darkroom {
+  from {
+    opacity: 0;
+    clip-path: inset(10% 0 10% 0 round 16px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 16px);
+  }
+}
+
+@keyframes banner-track-unfold {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0 round 16px);
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 16px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes banner-photo-settle {
+  from {
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes banner-photo-expose {
+  from {
+    transform: translate(-50%, -50%) scale(1.09);
+    filter: blur(8px) brightness(0.72) saturate(0.45);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    filter: blur(0) brightness(1) saturate(1);
+  }
+}
+
+@keyframes banner-caption-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes banner-footer-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 </style>

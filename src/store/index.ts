@@ -14,6 +14,13 @@ import {
   isRectVisibleInViewport,
   unscaleRectFromCenter,
 } from '@/utils/hero-transition';
+import {
+  DEFAULT_INTRO_VARIANT,
+  INTRO_TIMING,
+  IntroStage,
+  IntroVariant,
+  parseIntroVariant,
+} from '@/utils/intro-animation';
 
 export type HeroSourceKind = 'card' | 'banner';
 export type HeroPhase = 'idle' | 'entering' | 'holding' | 'leaving';
@@ -57,6 +64,11 @@ const MOBILE_BREAKPOINT = 768;
 const prefersReducedMotion = () => (
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
+);
+
+const isAlbumDeepLinkPath = () => (
+  typeof window !== 'undefined' &&
+  window.location.pathname.startsWith('/albums/')
 );
 
 const getCurrentStageScale = () => {
@@ -136,6 +148,51 @@ export const useAppStore = defineStore('app', () => {
   const modalImageReady = ref(false);
   let flightToken = 0;
 
+  const introVariant = ref<IntroVariant>(
+    typeof window !== 'undefined'
+      ? parseIntroVariant(window.location.search)
+      : DEFAULT_INTRO_VARIANT
+  );
+  const shouldBypassIntro = () => (
+    introVariant.value === 'off' ||
+    prefersReducedMotion() ||
+    isAlbumDeepLinkPath() ||
+    router.currentRoute.value.name === ALBUM_ROUTE_NAME
+  );
+  const introStage = ref<IntroStage>(shouldBypassIntro() ? 'done' : 'loading');
+  let introDoneTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearIntroTimer = () => {
+    if (introDoneTimer) {
+      clearTimeout(introDoneTimer);
+      introDoneTimer = null;
+    }
+  };
+
+  const completeIntroEntrance = () => {
+    clearIntroTimer();
+    introStage.value = 'done';
+  };
+
+  const beginIntroEntrance = () => {
+    if (introStage.value !== 'loading') {
+      return;
+    }
+
+    if (shouldBypassIntro()) {
+      completeIntroEntrance();
+      return;
+    }
+
+    introStage.value = 'entering';
+    clearIntroTimer();
+    const { stageDurationMs } = INTRO_TIMING[introVariant.value];
+    introDoneTimer = setTimeout(() => {
+      introStage.value = 'done';
+      introDoneTimer = null;
+    }, stageDurationMs);
+  };
+
   const isAnyModalOpen = computed(() => (
     router.currentRoute.value.name === ALBUM_ROUTE_NAME
   ));
@@ -168,6 +225,10 @@ export const useAppStore = defineStore('app', () => {
   ) => {
     if (!item.id) {
       return;
+    }
+
+    if (introStage.value !== 'done') {
+      completeIntroEntrance();
     }
 
     const albumId = String(item.id);
@@ -408,6 +469,10 @@ export const useAppStore = defineStore('app', () => {
   };
 
   return {
+    introVariant,
+    introStage,
+    beginIntroEntrance,
+    completeIntroEntrance,
     isAnyModalOpen,
     heroPhase,
     activeHeroOrigin,

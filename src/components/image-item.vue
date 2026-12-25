@@ -1,10 +1,13 @@
 <template>
   <div
-    class="image-box fade-in"
+    class="image-box"
     :class="{
       'is-book-enabled': bookEnabled,
       'is-hero-active': isHeroHidden,
     }"
+    :data-intro-variant="introVariant"
+    :data-intro-stage="introStage"
+    :style="cardIntroStyle"
     :tabindex="bookEnabled ? 0 : undefined"
     role="button"
     :aria-label="cardAriaLabel"
@@ -73,8 +76,9 @@ import { AlbumMeta } from '@/typings';
 import { useScrollOffset } from '@/composables/useScrollOffset';
 import { shouldEnableImageItemHover } from '@/utils/image-item-hover';
 import { getSdrPosterUrl } from '@/utils/hdr';
+import { getCardIntroDelayMs } from '@/utils/intro-animation';
 
-const props = defineProps<{ item: AlbumMeta }>();
+const props = defineProps<{ item: AlbumMeta; index?: number }>();
 
 const posterSrc = computed(() => getSdrPosterUrl(props.item.poster));
 const dateObj = computed(() => dayjs(props.item.date));
@@ -91,10 +95,15 @@ const cardAriaLabel = computed(() =>
 
 const store = useAppStore();
 const { openAlbumModal } = store;
-const { hiddenSourceKey } = storeToRefs(store);
+const { hiddenSourceKey, introVariant, introStage } = storeToRefs(store);
 const { isMobile } = useScrollOffset();
 
 const bookEnabled = computed(() => shouldEnableImageItemHover(isMobile.value));
+const cardIntroStyle = computed(() =>
+  introStage.value !== 'done'
+    ? { '--card-intro-delay': `${getCardIntroDelayMs(props.index ?? 0)}ms` }
+    : undefined
+);
 const imgRef = ref<HTMLImageElement | null>(null);
 const heroAnchorRef = ref<HTMLDivElement | null>(null);
 
@@ -492,6 +501,118 @@ const handleItemClick = () => {
 
   .image {
     border-radius: 4px;
+  }
+}
+
+.image-box[data-intro-stage='loading']:not([data-intro-variant='off']) {
+  opacity: 0;
+}
+
+/* Variant A: Editorial Curtain Stagger */
+.image-box[data-intro-stage='entering'][data-intro-variant='curtain'] {
+  animation: card-curtain-in 480ms var(--ease-out)
+    calc(220ms + var(--card-intro-delay, 0ms)) both;
+}
+
+/* Variant B: Darkroom Paper Exposure */
+.image-box[data-intro-stage='entering'][data-intro-variant='darkroom'] {
+  animation: card-darkroom-in 520ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(240ms + var(--card-intro-delay, 0ms)) both;
+
+  .book-cover {
+    animation: card-darkroom-expose 560ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(240ms + var(--card-intro-delay, 0ms)) both;
+  }
+}
+
+/* Variant C: Crisp Gallery & Book-Cover Breeze Settle */
+.image-box[data-intro-stage='entering'][data-intro-variant='choreo'] {
+  animation: card-choreo-in 460ms var(--ease-out)
+    calc(110ms + var(--card-intro-delay, 0ms)) both;
+}
+
+@media (min-width: 769px) {
+  .image-box.is-book-enabled[data-intro-stage='entering'][data-intro-variant='choreo']:not(:hover):not(:focus-visible):not(.is-hero-active) {
+    .book-cover {
+      animation: book-cover-breeze-settle 540ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(150ms + var(--card-intro-delay, 0ms)) both;
+    }
+
+    .book-page--1 {
+      animation: book-page-breeze-settle 500ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(170ms + var(--card-intro-delay, 0ms)) both;
+    }
+  }
+}
+
+@keyframes card-curtain-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes card-darkroom-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes card-darkroom-expose {
+  from {
+    clip-path: inset(0 0 22% 0 round 8px);
+    filter: brightness(0.84) saturate(0.72);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes card-choreo-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes book-cover-breeze-settle {
+  from {
+    transform: translateZ(3px) rotateY(-16.5deg);
+  }
+  to {
+    transform: translateZ(3px) rotateY(0deg);
+  }
+}
+
+@keyframes book-page-breeze-settle {
+  from {
+    transform: translateZ(2.4px) rotateY(-8.5deg);
+  }
+  to {
+    transform: translateZ(2.4px) rotateY(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-box,
+  .image-box .book-cover,
+  .image-box .book-page--1 {
+    opacity: 1 !important;
+    animation: none !important;
   }
 }
 </style>

@@ -102,22 +102,6 @@ onUnmounted(() => {
   }
 }
 
-.fade-in {
-  animation: fade-in 1s ease-in 0s backwards;
-}
-
-@keyframes fade-in {
-  0% {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  100% {
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
 @media (max-width: 768px) {
   .scroll-wrapper {
     position: relative;

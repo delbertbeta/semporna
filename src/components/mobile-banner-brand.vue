@@ -1,5 +1,10 @@
 <template>
-  <div v-show="!isAnyModalOpen" class="mobile-banner-brand">
+  <div
+    v-show="!isAnyModalOpen"
+    class="mobile-banner-brand"
+    :data-intro-variant="introVariant"
+    :data-intro-stage="introStage"
+  >
     <img
       class="mobile-banner-brand-logo"
       src="../assets/img/logo.png"
@@ -14,7 +19,7 @@ import { storeToRefs } from 'pinia';
 import { useAppStore } from '@/store';
 
 const appStore = useAppStore();
-const { isAnyModalOpen } = storeToRefs(appStore);
+const { isAnyModalOpen, introVariant, introStage } = storeToRefs(appStore);
 </script>
 
 <style lang="less" scoped>
@@ -45,5 +50,31 @@ const { isAnyModalOpen } = storeToRefs(appStore);
   color: rgba(255, 255, 255, 0.94);
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.38);
   white-space: nowrap;
+}
+
+.mobile-banner-brand[data-intro-stage='loading']:not([data-intro-variant='off']) {
+  opacity: 0;
+}
+
+.mobile-banner-brand[data-intro-stage='entering']:not([data-intro-variant='off']) {
+  animation: mobile-brand-in 400ms var(--ease-out) 100ms both;
+}
+
+@keyframes mobile-brand-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-banner-brand {
+    opacity: 1 !important;
+    animation: none !important;
+  }
 }
 </style>
