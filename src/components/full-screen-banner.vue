@@ -1,302 +1,100 @@
 <template>
   <section
     v-if="targetAlbums.length && activeAlbum"
-    class="full-screen-banner editorial-banner"
-    :class="`editorial-banner--${variant}`"
+    class="full-screen-banner kinetic-banner"
+    :class="{
+      'is-sweeping': isIntroSweeping,
+      'is-sweep-finale': isSweepFinale,
+    }"
     :data-intro-stage="introStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
   >
-    <!-- =====================================================
-         Variant A: Cereal Asymmetric Bleed Cover
-         ===================================================== -->
-    <template v-if="variant === 'cereal'">
-      <header class="paper-masthead">
-        <div class="masthead-brand">
+    <div class="kinetic-wrapper">
+      <div
+        class="kinetic-frame"
+        :style="kineticFrameStyle"
+        role="button"
+        tabindex="0"
+        :aria-label="`打开 ${formatLocation(activeAlbum)}`"
+        @pointerdown="handleSwipePointerDown"
+        @pointerup="handleSwipePointerUp"
+        @pointercancel="resetSwipePointer"
+        @click="handleMainPrintClick"
+      >
+        <!-- Preload all featured posters behind the darkroom veil so the intro sweep has zero blank frames -->
+        <div class="preload-bin" aria-hidden="true">
           <img
-            class="masthead-logo"
-            src="../assets/img/logo.png"
-            alt="Delbert & Shyrii"
-          />
-          <span class="masthead-name">DELBERT &amp; SHYRII</span>
-        </div>
-        <button
-          v-if="targetAlbums.length > 1"
-          type="button"
-          class="masthead-issue"
-          aria-label="切换下一期精选"
-          @click="stepSlide(1)"
-        >
-          {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
-        </button>
-      </header>
-
-      <div class="cereal-stage">
-        <div class="cereal-gutter-date" aria-hidden="true">
-          {{ formatVerticalDate(activeAlbum) }}
-        </div>
-
-        <div
-          class="cereal-frame"
-          role="button"
-          tabindex="0"
-          :aria-label="`打开 ${formatLocation(activeAlbum)}`"
-          @pointerdown="handleSwipePointerDown"
-          @pointerup="handleSwipePointerUp"
-          @pointercancel="resetSwipePointer"
-          @click="handleMainPrintClick"
-        >
-          <div class="editorial-parallax-layer" :style="subtleParallaxStyle">
-            <img
-              v-if="outgoingAlbum"
-              :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
-              class="editorial-photo is-outgoing sdr-limit"
-              :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
-              :src="getBannerPosterSrc(outgoingAlbum)"
-              alt=""
-            />
-            <img
-              :key="`in-${activeAlbum.id}-${transitionSeq}`"
-              class="editorial-photo is-active sdr-limit"
-              :class="[
-                transitionSeq > 0
-                  ? slideDirection > 0
-                    ? 'is-wiping-next'
-                    : 'is-wiping-prev'
-                  : '',
-                {
-                  'is-hero-hidden':
-                    hiddenSourceKey === `banner:${activeAlbum.id}`,
-                },
-              ]"
-              :data-album-banner-id="activeAlbum.id"
-              :src="getBannerPosterSrc(activeAlbum)"
-              :alt="formatLocation(activeAlbum)"
-            />
-          </div>
-        </div>
-
-        <div
-          :key="`cereal-title-${activeAlbum.id}-${transitionSeq}`"
-          class="cereal-notch"
-          :class="{ 'is-switched': transitionSeq > 0 }"
-          @click="handleMainPrintClick"
-        >
-          <div class="cereal-title">{{ formatLocation(activeAlbum) }}</div>
-          <div class="cereal-meta">{{ formatDate(activeAlbum) }}</div>
-        </div>
-      </div>
-
-      <div v-if="targetAlbums.length > 1" class="cereal-footer">
-        <div class="hairline-track">
-          <span
-            :key="progressKey"
-            class="hairline-fill"
-            :class="{ paused: isAutoplayPaused }"
-            @animationend="handleAutoplayAdvance"
+            v-for="album in targetAlbums"
+            :key="`preload-${album.id}`"
+            class="sdr-limit"
+            :src="getBannerPosterSrc(album)"
+            alt=""
+            decoding="async"
           />
         </div>
-        <button
-          type="button"
-          class="editorial-next-btn"
-          @click="stepSlide(1)"
-        >
-          NEXT →
-        </button>
-      </div>
-    </template>
 
-    <!-- =====================================================
-         Variant B: Asymmetric Magazine Diptych Spread
-         ===================================================== -->
-    <template v-else-if="variant === 'diptych'">
-      <header class="paper-masthead">
-        <div class="masthead-brand">
+        <div class="kinetic-parallax-layer" :style="kineticPhotoStyle">
           <img
-            class="masthead-logo"
-            src="../assets/img/logo.png"
-            alt="Delbert & Shyrii"
+            v-if="outgoingAlbum"
+            :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
+            class="kinetic-photo is-outgoing sdr-limit"
+            :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
+            :style="wipeDurationStyle"
+            :src="getBannerPosterSrc(outgoingAlbum)"
+            alt=""
           />
-          <span class="masthead-name">DELBERT &amp; SHYRII</span>
-        </div>
-        <button
-          v-if="targetAlbums.length > 1"
-          type="button"
-          class="masthead-issue"
-          aria-label="切换下一期精选"
-          @click="stepSlide(1)"
-        >
-          {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
-        </button>
-      </header>
-
-      <div class="diptych-canvas">
-        <div
-          class="diptych-main"
-          role="button"
-          tabindex="0"
-          :aria-label="`打开 ${formatLocation(activeAlbum)}`"
-          @pointerdown="handleSwipePointerDown"
-          @pointerup="handleSwipePointerUp"
-          @pointercancel="resetSwipePointer"
-          @click="handleMainPrintClick"
-        >
-          <div class="editorial-parallax-layer" :style="subtleParallaxStyle">
-            <img
-              v-if="outgoingAlbum"
-              :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
-              class="editorial-photo is-outgoing sdr-limit"
-              :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
-              :src="getBannerPosterSrc(outgoingAlbum)"
-              alt=""
-            />
-            <img
-              :key="`in-${activeAlbum.id}-${transitionSeq}`"
-              class="editorial-photo is-active sdr-limit"
-              :class="[
-                transitionSeq > 0
-                  ? slideDirection > 0
-                    ? 'is-wiping-next'
-                    : 'is-wiping-prev'
-                  : '',
-                {
-                  'is-hero-hidden':
-                    hiddenSourceKey === `banner:${activeAlbum.id}`,
-                },
-              ]"
-              :data-album-banner-id="activeAlbum.id"
-              :src="getBannerPosterSrc(activeAlbum)"
-              :alt="formatLocation(activeAlbum)"
-            />
-          </div>
-        </div>
-
-        <button
-          v-if="nextAlbum"
-          type="button"
-          class="diptych-inset"
-          :aria-label="`切换至 ${formatLocation(nextAlbum)}`"
-          @click="stepSlide(1)"
-        >
           <img
-            :key="`inset-${nextAlbum.id}`"
-            class="diptych-inset-photo sdr-limit"
-            :src="getThumbPosterSrc(nextAlbum)"
-            :alt="formatLocation(nextAlbum)"
+            :key="`in-${activeAlbum.id}-${transitionSeq}`"
+            class="kinetic-photo is-active sdr-limit"
+            :class="[
+              activeWipeClass,
+              {
+                'is-hero-hidden':
+                  hiddenSourceKey === `banner:${activeAlbum.id}`,
+              },
+            ]"
+            :style="wipeDurationStyle"
+            :data-album-banner-id="activeAlbum.id"
+            :src="getBannerPosterSrc(activeAlbum)"
+            :alt="formatLocation(activeAlbum)"
           />
-          <span class="diptych-inset-index" aria-hidden="true">
-            {{ formatIndex(nextIndex) }}
-          </span>
-        </button>
-
-        <div
-          :key="`diptych-col-${activeAlbum.id}-${transitionSeq}`"
-          class="diptych-colophon"
-          :class="{ 'is-switched': transitionSeq > 0 }"
-          @click="handleMainPrintClick"
-        >
-          <div class="diptych-title">{{ formatLocation(activeAlbum) }}</div>
-          <div class="diptych-meta">{{ formatDate(activeAlbum) }}</div>
-          <div v-if="targetAlbums.length > 1" class="diptych-hairline">
-            <span
-              :key="progressKey"
-              class="hairline-fill"
-              :class="{ paused: isAutoplayPaused }"
-              @animationend="handleAutoplayAdvance"
-            />
-          </div>
         </div>
-      </div>
-    </template>
 
-    <!-- =====================================================
-         Variant C: Full-Bleed Kinetic Cover (Scroll-to-Paper)
-         ===================================================== -->
-    <template v-else>
-      <div class="kinetic-wrapper">
-        <div
-          class="kinetic-frame"
-          :style="kineticFrameStyle"
-          role="button"
-          tabindex="0"
-          :aria-label="`打开 ${formatLocation(activeAlbum)}`"
-          @pointerdown="handleSwipePointerDown"
-          @pointerup="handleSwipePointerUp"
-          @pointercancel="resetSwipePointer"
-          @click="handleMainPrintClick"
-        >
-          <div class="editorial-parallax-layer" :style="kineticPhotoStyle">
+        <div class="kinetic-top-scrim" aria-hidden="true" />
+        <div v-show="!isAnyModalOpen" class="kinetic-masthead">
+          <div class="masthead-brand">
             <img
-              v-if="outgoingAlbum"
-              :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
-              class="editorial-photo is-outgoing sdr-limit"
-              :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
-              :src="getBannerPosterSrc(outgoingAlbum)"
-              alt=""
+              class="masthead-logo"
+              src="../assets/img/logo.png"
+              alt="Delbert & Shyrii"
             />
-            <img
-              :key="`in-${activeAlbum.id}-${transitionSeq}`"
-              class="editorial-photo is-active sdr-limit"
-              :class="[
-                transitionSeq > 0
-                  ? slideDirection > 0
-                    ? 'is-wiping-next'
-                    : 'is-wiping-prev'
-                  : '',
-                {
-                  'is-hero-hidden':
-                    hiddenSourceKey === `banner:${activeAlbum.id}`,
-                },
-              ]"
-              :data-album-banner-id="activeAlbum.id"
-              :src="getBannerPosterSrc(activeAlbum)"
-              :alt="formatLocation(activeAlbum)"
-            />
+            <span class="masthead-name">DELBERT &amp; SHYRII</span>
           </div>
-
-          <div class="kinetic-top-scrim" aria-hidden="true" />
-          <div v-show="!isAnyModalOpen" class="kinetic-masthead">
-            <div class="masthead-brand">
-              <img
-                class="masthead-logo is-light"
-                src="../assets/img/logo.png"
-                alt="Delbert & Shyrii"
-              />
-              <span class="masthead-name is-light">DELBERT &amp; SHYRII</span>
-            </div>
-            <button
-              v-if="targetAlbums.length > 1"
-              type="button"
-              class="masthead-issue is-light"
-              aria-label="切换下一期精选"
-              @click.stop="stepSlide(1)"
-            >
-              {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
-            </button>
-          </div>
-
-          <div class="kinetic-bottom-scrim" aria-hidden="true" />
-          <div
-            :key="`kinetic-cap-${activeAlbum.id}-${transitionSeq}`"
-            class="kinetic-caption"
-            :class="{ 'is-switched': transitionSeq > 0 }"
-            aria-hidden="true"
+          <button
+            v-if="targetAlbums.length > 1"
+            type="button"
+            class="masthead-issue"
+            aria-label="切换下一期精选"
+            @click.stop="stepSlide(1)"
           >
-            <div class="kinetic-title">{{ formatLocation(activeAlbum) }}</div>
-            <div class="kinetic-meta">{{ formatDate(activeAlbum) }}</div>
-          </div>
+            {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
+          </button>
+        </div>
 
-          <div v-if="targetAlbums.length > 1" class="kinetic-hairline">
-            <span
-              :key="progressKey"
-              class="hairline-fill is-light"
-              :class="{ paused: isAutoplayPaused }"
-              @animationend="handleAutoplayAdvance"
-            />
-          </div>
+        <div class="kinetic-bottom-scrim" aria-hidden="true" />
+        <div
+          v-show="!isIntroSweeping || isSweepFinale"
+          :key="`kinetic-cap-${activeAlbum.id}-${captionSeq}`"
+          class="kinetic-caption"
+          :class="{ 'is-switched': captionSeq > 0 }"
+          aria-hidden="true"
+        >
+          <div class="kinetic-title">{{ formatLocation(activeAlbum) }}</div>
+          <div class="kinetic-meta">{{ formatDate(activeAlbum) }}</div>
         </div>
       </div>
-    </template>
+    </div>
   </section>
 </template>
 
@@ -310,21 +108,12 @@ import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
 import {
-  DEFAULT_MOBILE_BANNER_VARIANT,
-  MobileBannerVariant,
+  buildIntroSweepSchedule,
   computeScrollProgress,
 } from '@/utils/mobile-banner';
 
-const WIPE_DURATION_MS = 700;
-
-const props = withDefaults(
-  defineProps<{
-    variant?: MobileBannerVariant;
-  }>(),
-  {
-    variant: DEFAULT_MOBILE_BANNER_VARIANT,
-  }
-);
+const MANUAL_WIPE_MS = 680;
+const AUTOPLAY_INTERVAL_MS = 8000;
 
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
@@ -336,8 +125,18 @@ const activeIndex = ref(0);
 const outgoingIndex = ref<number | null>(null);
 const slideDirection = ref<1 | -1>(1);
 const transitionSeq = ref(0);
-const progressKey = ref(0);
+const captionSeq = ref(0);
+const activeWipeMs = ref(MANUAL_WIPE_MS);
+const activeWipeClass = ref<
+  '' | 'is-wiping-next' | 'is-wiping-prev' | 'is-wiping-finale'
+>('');
+const isIntroSweeping = ref(false);
+const isSweepFinale = ref(false);
+
 let outgoingTimer: ReturnType<typeof setTimeout> | null = null;
+let autoplayTimer: ReturnType<typeof setTimeout> | null = null;
+let sweepTimers: ReturnType<typeof setTimeout>[] = [];
+let hasPlayedIntroSweep = false;
 
 const activeAlbum = computed(
   () => targetAlbums.value[activeIndex.value] ?? targetAlbums.value[0] ?? null
@@ -349,23 +148,13 @@ const outgoingAlbum = computed(() =>
     : null
 );
 
-const nextIndex = computed(() => {
-  const len = targetAlbums.value.length;
-  return len > 1 ? (activeIndex.value + 1) % len : 0;
-});
+const wipeDurationStyle = computed(() => ({
+  '--wipe-duration': `${activeWipeMs.value}ms`,
+}));
 
-const nextAlbum = computed(() =>
-  targetAlbums.value.length > 1
-    ? targetAlbums.value[nextIndex.value] ?? null
-    : null
-);
-
-const isAutoplayPaused = computed(
-  () =>
-    isAnyModalOpen.value ||
-    introStage.value !== 'done' ||
-    targetAlbums.value.length <= 1
-);
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const clearOutgoingTimer = () => {
   if (outgoingTimer) {
@@ -373,6 +162,137 @@ const clearOutgoingTimer = () => {
     outgoingTimer = null;
   }
 };
+
+const clearAutoplayTimer = () => {
+  if (autoplayTimer) {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = null;
+  }
+};
+
+const clearSweepTimers = () => {
+  sweepTimers.forEach((timer) => clearTimeout(timer));
+  sweepTimers = [];
+};
+
+const stopIntroSweep = () => {
+  clearSweepTimers();
+  isIntroSweeping.value = false;
+  isSweepFinale.value = false;
+};
+
+const scheduleAutoplay = () => {
+  clearAutoplayTimer();
+  if (
+    prefersReducedMotion() ||
+    isAnyModalOpen.value ||
+    isIntroSweeping.value ||
+    introStage.value !== 'done' ||
+    targetAlbums.value.length <= 1
+  ) {
+    return;
+  }
+  autoplayTimer = setTimeout(() => {
+    autoplayTimer = null;
+    stepSlide(1);
+  }, AUTOPLAY_INTERVAL_MS);
+};
+
+const transitionToIndex = (
+  nextIdx: number,
+  direction: 1 | -1,
+  wipeMs: number,
+  updateCaption: boolean,
+  isFinale = false
+) => {
+  clearOutgoingTimer();
+  outgoingIndex.value = activeIndex.value;
+  slideDirection.value = direction;
+  activeWipeMs.value = wipeMs;
+  activeWipeClass.value = isFinale
+    ? 'is-wiping-finale'
+    : direction > 0
+      ? 'is-wiping-next'
+      : 'is-wiping-prev';
+  activeIndex.value = nextIdx;
+  transitionSeq.value += 1;
+  if (updateCaption) {
+    captionSeq.value += 1;
+  }
+
+  outgoingTimer = setTimeout(() => {
+    outgoingIndex.value = null;
+    activeWipeClass.value = '';
+    outgoingTimer = null;
+  }, wipeMs + 40);
+};
+
+const startIntroSweep = () => {
+  if (hasPlayedIntroSweep || prefersReducedMotion()) {
+    return;
+  }
+  const schedule = buildIntroSweepSchedule(targetAlbums.value.length);
+  if (schedule.length === 0) {
+    return;
+  }
+
+  hasPlayedIntroSweep = true;
+  clearSweepTimers();
+  clearAutoplayTimer();
+  isIntroSweeping.value = true;
+  isSweepFinale.value = false;
+
+  // Start immediately on step 0 (album index 1) as the darkroom unveils
+  activeIndex.value = schedule[0].albumIndex;
+  outgoingIndex.value = null;
+
+  schedule.slice(1).forEach((step) => {
+    const timer = setTimeout(() => {
+      if (step.isFinale) {
+        isSweepFinale.value = true;
+      }
+      transitionToIndex(
+        step.albumIndex,
+        1,
+        step.wipeMs,
+        step.isFinale,
+        step.isFinale
+      );
+
+      if (step.isFinale) {
+        const settleTimer = setTimeout(() => {
+          isIntroSweeping.value = false;
+          isSweepFinale.value = false;
+          activeWipeMs.value = MANUAL_WIPE_MS;
+          scheduleAutoplay();
+        }, step.wipeMs + 40);
+        sweepTimers.push(settleTimer);
+      }
+    }, step.atMs);
+    sweepTimers.push(timer);
+  });
+};
+
+// Trigger reel sweep once data is ready and darkroom opens
+watch(
+  [introStage, () => targetAlbums.value.length],
+  ([stage, len]) => {
+    if (stage === 'entering' && len > 1 && !hasPlayedIntroSweep) {
+      startIntroSweep();
+    } else if (stage === 'done' && !isIntroSweeping.value) {
+      scheduleAutoplay();
+    }
+  },
+  { immediate: true }
+);
+
+watch(isAnyModalOpen, (open) => {
+  if (open) {
+    clearAutoplayTimer();
+  } else {
+    scheduleAutoplay();
+  }
+});
 
 watch(
   () => targetAlbums.value.length,
@@ -384,23 +304,9 @@ watch(
   }
 );
 
-watch(
-  () => props.variant,
-  () => {
-    clearOutgoingTimer();
-    activeIndex.value = 0;
-    outgoingIndex.value = null;
-    transitionSeq.value = 0;
-    progressKey.value += 1;
-  }
-);
-
-// Scroll-linked parallax & kinetic cover contraction
+// Scroll-linked kinetic contraction into cotton-paper gallery
 const scrollProgress = ref(0);
 let rafId: number | null = null;
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const syncScrollProgress = () => {
   rafId = null;
@@ -425,24 +331,13 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearOutgoingTimer();
+  clearAutoplayTimer();
+  clearSweepTimers();
   window.removeEventListener('scroll', handleWindowScroll);
   if (rafId !== null) {
     window.cancelAnimationFrame(rafId);
     rafId = null;
   }
-});
-
-const subtleParallaxStyle = computed(() => {
-  const p = scrollProgress.value;
-  if (p <= 0) {
-    return undefined;
-  }
-  return {
-    transform: `translate3d(0, ${(p * 20).toFixed(1)}px, 0) scale(${(
-      1 +
-      p * 0.03
-    ).toFixed(4)})`,
-  };
 });
 
 const kineticFrameStyle = computed(() => {
@@ -475,15 +370,10 @@ const kineticPhotoStyle = computed(() => {
 const getBannerPosterSrc = (album: AlbumMeta) =>
   getSdrPosterUrl(album.poster, { preferHighResWithCssLimit: true });
 
-const getThumbPosterSrc = (album: AlbumMeta) => getSdrPosterUrl(album.poster);
-
 const formatLocation = (album: AlbumMeta) =>
   [album.mainArea, album.subArea].filter(Boolean).join(' · ');
 
 const formatDate = (album: AlbumMeta) => dayjs(album.date).format('YYYY.MM');
-
-const formatVerticalDate = (album: AlbumMeta) =>
-  dayjs(album.date).format('YYYY · MM');
 
 const formatIndex = (idx: number) => String(idx + 1).padStart(2, '0');
 
@@ -492,31 +382,19 @@ const stepSlide = (delta: 1 | -1) => {
   if (total <= 1) {
     return;
   }
+  if (isIntroSweeping.value) {
+    stopIntroSweep();
+  }
   if (introStage.value !== 'done') {
     appStore.completeIntroEntrance();
   }
 
-  clearOutgoingTimer();
-  outgoingIndex.value = activeIndex.value;
-  slideDirection.value = delta;
-  activeIndex.value = (activeIndex.value + delta + total) % total;
-  transitionSeq.value += 1;
-  progressKey.value += 1;
-
-  outgoingTimer = setTimeout(() => {
-    outgoingIndex.value = null;
-    outgoingTimer = null;
-  }, WIPE_DURATION_MS);
+  const nextIdx = (activeIndex.value + delta + total) % total;
+  transitionToIndex(nextIdx, delta, MANUAL_WIPE_MS, true);
+  scheduleAutoplay();
 };
 
-const handleAutoplayAdvance = () => {
-  if (isAutoplayPaused.value) {
-    return;
-  }
-  stepSlide(1);
-};
-
-// Axis-locked horizontal swipe on main editorial print
+// Axis-locked horizontal swipe on kinetic cover
 let pointerId: number | null = null;
 let startX = 0;
 let startY = 0;
@@ -555,14 +433,17 @@ const handleMainPrintClick = (event: Event) => {
     suppressNextClick = false;
     return;
   }
+  if (isIntroSweeping.value) {
+    stopIntroSweep();
+  }
   if (!activeAlbum.value) {
     return;
   }
   const root = (event.currentTarget as HTMLElement | null)?.closest(
-    '.editorial-banner'
+    '.kinetic-banner'
   );
   const img = root?.querySelector(
-    'img.editorial-photo.is-active'
+    'img.kinetic-photo.is-active'
   ) as HTMLImageElement | null;
   void appStore.openAlbumModal(activeAlbum.value, {
     el: img,
@@ -572,92 +453,50 @@ const handleMainPrintClick = (event: Event) => {
 </script>
 
 <style lang="less" scoped>
-@import '../assets/less/variant.less';
-
 @glide-ease: cubic-bezier(0.22, 1, 0.36, 1);
-@serif-font: 'Iowan Old Style', 'Songti SC', 'Noto Serif SC',
-  'Source Han Serif SC', Georgia, serif;
 
-.editorial-banner {
+.kinetic-banner {
   position: relative;
   width: 100%;
   box-sizing: border-box;
 }
 
-/* =========================================================
- * Shared Editorial Masthead & Slow-Curtain Print Layer
- * ========================================================= */
-.paper-masthead {
-  padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.preload-bin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.masthead-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+.kinetic-wrapper {
+  position: relative;
+  width: 100%;
+  height: 86svh;
+  min-height: 520px;
+  max-height: 760px;
 }
 
-.masthead-logo {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  flex: 0 0 auto;
-
-  &.is-light {
-    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.32));
-  }
-}
-
-.masthead-name {
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.24em;
-  color: rgba(47, 42, 36, 0.74);
-  white-space: nowrap;
-
-  &.is-light {
-    color: rgba(255, 255, 255, 0.9);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
-  }
-}
-
-.masthead-issue {
-  flex-shrink: 0;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
+.kinetic-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a1815;
   cursor: pointer;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.14em;
-  color: rgba(47, 42, 36, 0.52);
-  transition: opacity 160ms ease;
-
-  &:active {
-    opacity: 0.45;
-  }
-
-  &.is-light {
-    color: rgba(255, 255, 255, 0.8);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
-  }
+  touch-action: pan-y;
+  transform-origin: center top;
+  will-change: transform, border-radius;
 }
 
-.editorial-parallax-layer {
+.kinetic-parallax-layer {
   position: absolute;
   inset: 0;
   will-change: transform;
 }
 
-.editorial-photo {
+.kinetic-photo {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -675,19 +514,23 @@ const handleMainPrintClick = (event: Event) => {
   }
 
   &.is-outgoing.dir-next {
-    animation: photo-outgoing-next 680ms @glide-ease both;
+    animation: photo-outgoing-next var(--wipe-duration, 680ms) @glide-ease both;
   }
 
   &.is-outgoing.dir-prev {
-    animation: photo-outgoing-prev 680ms @glide-ease both;
+    animation: photo-outgoing-prev var(--wipe-duration, 680ms) @glide-ease both;
   }
 
   &.is-wiping-next {
-    animation: photo-wipe-next 680ms @glide-ease both;
+    animation: photo-wipe-next var(--wipe-duration, 680ms) @glide-ease both;
   }
 
   &.is-wiping-prev {
-    animation: photo-wipe-prev 680ms @glide-ease both;
+    animation: photo-wipe-prev var(--wipe-duration, 680ms) @glide-ease both;
+  }
+
+  &.is-wiping-finale {
+    animation: photo-wipe-finale var(--wipe-duration, 640ms) @glide-ease both;
   }
 
   &.is-hero-hidden {
@@ -717,6 +560,19 @@ const handleMainPrintClick = (event: Event) => {
   }
 }
 
+@keyframes photo-wipe-finale {
+  from {
+    clip-path: inset(0 0 0 100%);
+    transform: scale(1.08) translateX(18px);
+    filter: blur(4px) brightness(0.84) saturate(0.75);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1) translateX(0);
+    filter: blur(0) brightness(1) saturate(1);
+  }
+}
+
 @keyframes photo-outgoing-next {
   from {
     transform: translateX(0);
@@ -737,285 +593,6 @@ const handleMainPrintClick = (event: Event) => {
     transform: translateX(16px);
     filter: brightness(0.84);
   }
-}
-
-.hairline-track,
-.diptych-hairline,
-.kinetic-hairline {
-  position: relative;
-  height: 1px;
-  background: rgba(47, 42, 36, 0.14);
-  overflow: hidden;
-}
-
-.hairline-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: @ui-color-primary;
-  transform-origin: left center;
-  animation: editorial-hairline-progress 8s linear forwards;
-
-  &.is-light {
-    background: rgba(255, 255, 255, 0.9);
-  }
-
-  &.paused {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes editorial-hairline-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes editorial-text-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* =========================================================
- * Variant A: Cereal Asymmetric Bleed Cover
- * ========================================================= */
-.editorial-banner--cereal {
-  padding-bottom: 6px;
-}
-
-.cereal-stage {
-  position: relative;
-  padding-left: 38px;
-  padding-right: 0;
-}
-
-.cereal-gutter-date {
-  position: absolute;
-  top: 6px;
-  left: 13px;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.24em;
-  color: rgba(47, 42, 36, 0.36);
-  pointer-events: none;
-}
-
-.cereal-frame {
-  position: relative;
-  width: 100%;
-  height: clamp(410px, 60svh, 540px);
-  overflow: hidden;
-  background: #1e1c18;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-
-.cereal-notch {
-  position: absolute;
-  left: 0;
-  bottom: 24px;
-  z-index: 4;
-  max-width: calc(100% - 44px);
-  padding: 12px 24px 12px 20px;
-  background: @ui-bg-color;
-  cursor: pointer;
-
-  &.is-switched {
-    animation: editorial-text-rise 420ms @glide-ease both;
-  }
-}
-
-.cereal-title {
-  font-family: @serif-font;
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 1.18;
-  letter-spacing: 0.02em;
-  color: #1f1c18;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cereal-meta {
-  margin-top: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.16em;
-  color: rgba(43, 78, 32, 0.72);
-}
-
-.cereal-footer {
-  padding: 14px 20px 6px 38px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-
-  .hairline-track {
-    flex: 1 1 auto;
-  }
-}
-
-.editorial-next-btn {
-  flex-shrink: 0;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  color: rgba(47, 42, 36, 0.56);
-  transition: opacity 150ms ease;
-
-  &:active {
-    opacity: 0.45;
-  }
-}
-
-/* =========================================================
- * Variant B: Asymmetric Magazine Diptych Spread
- * ========================================================= */
-.editorial-banner--diptych {
-  padding-bottom: 6px;
-}
-
-.diptych-canvas {
-  position: relative;
-}
-
-.diptych-main {
-  position: relative;
-  width: 82%;
-  height: clamp(360px, 53svh, 470px);
-  overflow: hidden;
-  background: #1e1c18;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-
-.diptych-inset {
-  position: absolute;
-  right: 16px;
-  top: calc(clamp(360px, 53svh, 470px) - clamp(86px, 13svh, 118px));
-  z-index: 4;
-  width: 35%;
-  height: clamp(142px, 21svh, 188px);
-  padding: 0;
-  border: 4px solid @ui-bg-color;
-  background: #22201c;
-  overflow: hidden;
-  cursor: pointer;
-  box-sizing: border-box;
-  transition: transform 160ms var(--ease-out);
-
-  &:active {
-    transform: scale(0.97);
-  }
-}
-
-.diptych-inset-photo {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  filter: brightness(0.92) saturate(0.88);
-  animation: diptych-inset-expose 460ms @glide-ease both;
-}
-
-.diptych-inset-index {
-  position: absolute;
-  top: 6px;
-  right: 7px;
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-}
-
-.diptych-colophon {
-  padding: 18px 42% 10px 20px;
-  min-height: 92px;
-  box-sizing: border-box;
-  cursor: pointer;
-
-  &.is-switched {
-    animation: editorial-text-rise 420ms @glide-ease both;
-  }
-}
-
-.diptych-title {
-  font-family: @serif-font;
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1.22;
-  letter-spacing: 0.02em;
-  color: #1f1c18;
-}
-
-.diptych-meta {
-  margin-top: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.16em;
-  color: rgba(43, 78, 32, 0.72);
-}
-
-.diptych-hairline {
-  width: 56px;
-  margin-top: 12px;
-}
-
-@keyframes diptych-inset-expose {
-  from {
-    opacity: 0.4;
-    transform: scale(1.06);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* =========================================================
- * Variant C: Full-Bleed Kinetic Cover (Scroll-to-Paper)
- * ========================================================= */
-.kinetic-wrapper {
-  position: relative;
-  width: 100%;
-  height: 86svh;
-  min-height: 520px;
-  max-height: 760px;
-}
-
-.kinetic-frame {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #1a1815;
-  cursor: pointer;
-  touch-action: pan-y;
-  transform-origin: center top;
-  will-change: transform, border-radius;
 }
 
 .kinetic-top-scrim {
@@ -1046,17 +623,62 @@ const handleMainPrintClick = (event: Event) => {
   justify-content: space-between;
 }
 
+.masthead-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.masthead-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.32));
+}
+
+.masthead-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+  white-space: nowrap;
+}
+
+.masthead-issue {
+  flex-shrink: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+  transition: opacity 160ms ease;
+
+  &:active {
+    opacity: 0.45;
+  }
+}
+
 .kinetic-bottom-scrim {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 200px;
+  height: 192px;
   z-index: 3;
   pointer-events: none;
   background: linear-gradient(
     to top,
-    rgba(15, 13, 11, 0.66) 0%,
+    rgba(15, 13, 11, 0.64) 0%,
     rgba(15, 13, 11, 0.22) 56%,
     rgba(15, 13, 11, 0) 100%
   );
@@ -1066,142 +688,78 @@ const handleMainPrintClick = (event: Event) => {
   position: absolute;
   left: 20px;
   right: 20px;
-  bottom: 30px;
+  bottom: 22px;
   z-index: 4;
   pointer-events: none;
 
   &.is-switched {
-    animation: editorial-text-rise 440ms @glide-ease both;
+    animation: kinetic-caption-rise 460ms @glide-ease both;
   }
 }
 
 .kinetic-title {
-  font-family: @serif-font;
-  font-size: 31px;
-  font-weight: 500;
-  line-height: 1.16;
-  letter-spacing: 0.02em;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
   color: #ffffff;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
 }
 
 .kinetic-meta {
-  margin-top: 7px;
-  font-size: 11.5px;
+  margin-top: 6px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   color: rgba(255, 255, 255, 0.8);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
 }
 
-.kinetic-hairline {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 14px;
-  z-index: 4;
-  background: rgba(255, 255, 255, 0.24);
+@keyframes kinetic-caption-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* =========================================================
  * Darkroom Aperture Entrance
  * ========================================================= */
-.editorial-banner[data-intro-stage='loading'] {
-  .paper-masthead,
-  .cereal-gutter-date,
-  .cereal-frame,
-  .cereal-notch,
-  .cereal-footer,
-  .diptych-main,
-  .diptych-inset,
-  .diptych-colophon,
-  .kinetic-frame .editorial-photo,
+.kinetic-banner[data-intro-stage='loading'] {
+  .kinetic-photo,
   .kinetic-masthead,
-  .kinetic-caption,
-  .kinetic-hairline {
+  .kinetic-caption {
     opacity: 0;
   }
 }
 
-.editorial-banner--cereal[data-intro-stage='entering'] {
-  .paper-masthead {
-    animation: editorial-fade-down 420ms var(--ease-out) 100ms both;
-  }
-
-  .cereal-frame {
-    animation: editorial-aperture-reveal 780ms @glide-ease both;
-  }
-
-  .cereal-frame .editorial-photo.is-active {
-    animation: editorial-darkroom-photo 860ms @glide-ease both;
-  }
-
-  .cereal-gutter-date {
-    animation: editorial-fade 360ms var(--ease-out) 260ms both;
-  }
-
-  .cereal-notch {
-    animation: editorial-notch-in 520ms @glide-ease 220ms both;
-  }
-
-  .cereal-footer {
-    animation: editorial-fade 320ms var(--ease-out) 340ms both;
-  }
-}
-
-.editorial-banner--diptych[data-intro-stage='entering'] {
-  .paper-masthead {
-    animation: editorial-fade-down 420ms var(--ease-out) 100ms both;
-  }
-
-  .diptych-main {
-    animation: editorial-aperture-reveal 780ms @glide-ease both;
-  }
-
-  .diptych-main .editorial-photo.is-active {
-    animation: editorial-darkroom-photo 860ms @glide-ease both;
-  }
-
-  .diptych-inset {
-    animation: editorial-inset-enter 560ms @glide-ease 200ms both;
-  }
-
-  .diptych-colophon {
-    animation: editorial-text-rise 480ms @glide-ease 260ms both;
-  }
-}
-
-.editorial-banner--kinetic[data-intro-stage='entering'] {
-  .kinetic-frame .editorial-photo.is-active {
-    animation: editorial-darkroom-photo 860ms @glide-ease both;
-  }
-
-  .kinetic-masthead {
-    animation: editorial-fade-down 420ms var(--ease-out) 140ms both;
+.kinetic-banner[data-intro-stage='entering']:not(.is-sweeping) {
+  .kinetic-photo.is-active {
+    animation: kinetic-darkroom-photo 840ms @glide-ease both;
   }
 
   .kinetic-caption {
-    animation: editorial-text-rise 480ms @glide-ease 240ms both;
-  }
-
-  .kinetic-hairline {
-    animation: editorial-fade 320ms var(--ease-out) 340ms both;
+    animation: kinetic-caption-rise 480ms @glide-ease 220ms both;
   }
 }
 
-@keyframes editorial-aperture-reveal {
-  from {
-    opacity: 0;
-    clip-path: inset(8% 0 8% 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
+.kinetic-banner[data-intro-stage='entering'] {
+  .kinetic-masthead {
+    animation: kinetic-masthead-in 420ms var(--ease-out) 120ms both;
   }
 }
 
-@keyframes editorial-darkroom-photo {
+.kinetic-banner.is-sweeping
+  .kinetic-photo.is-active:not(.is-wiping-next):not(.is-wiping-prev):not(.is-wiping-finale) {
+  animation: kinetic-sweep-open 360ms @glide-ease both;
+}
+
+@keyframes kinetic-darkroom-photo {
   from {
     opacity: 0;
     transform: scale(1.09);
@@ -1214,29 +772,20 @@ const handleMainPrintClick = (event: Event) => {
   }
 }
 
-@keyframes editorial-notch-in {
+@keyframes kinetic-sweep-open {
   from {
     opacity: 0;
-    transform: translateX(-14px);
+    transform: scale(1.07);
+    filter: blur(6px) brightness(0.74) saturate(0.6);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: scale(1);
+    filter: blur(0) brightness(1) saturate(1);
   }
 }
 
-@keyframes editorial-inset-enter {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes editorial-fade-down {
+@keyframes kinetic-masthead-in {
   from {
     opacity: 0;
     transform: translateY(-6px);
@@ -1247,35 +796,13 @@ const handleMainPrintClick = (event: Event) => {
   }
 }
 
-@keyframes editorial-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .editorial-banner {
-    .paper-masthead,
-    .cereal-gutter-date,
-    .cereal-frame,
-    .cereal-notch,
-    .cereal-footer,
-    .diptych-main,
-    .diptych-inset,
-    .diptych-colophon,
-    .editorial-photo,
+  .kinetic-banner {
+    .kinetic-photo,
     .kinetic-masthead,
-    .kinetic-caption,
-    .kinetic-hairline {
+    .kinetic-caption {
       opacity: 1 !important;
       animation: none !important;
-    }
-
-    .hairline-fill {
-      animation: none;
     }
   }
 }

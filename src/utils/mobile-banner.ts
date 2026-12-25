@@ -1,47 +1,3 @@
-export type MobileBannerVariant = 'cereal' | 'diptych' | 'kinetic';
-
-export const DEFAULT_MOBILE_BANNER_VARIANT: MobileBannerVariant = 'cereal';
-
-const MOBILE_BANNER_ALIASES: Record<string, MobileBannerVariant> = {
-  cereal: 'cereal',
-  '1': 'cereal',
-  a: 'cereal',
-  diptych: 'diptych',
-  '2': 'diptych',
-  b: 'diptych',
-  kinetic: 'kinetic',
-  '3': 'kinetic',
-  c: 'kinetic',
-};
-
-export const parseMobileBannerVariant = (
-  search?: string | null
-): MobileBannerVariant => {
-  if (!search) {
-    return DEFAULT_MOBILE_BANNER_VARIANT;
-  }
-
-  const normalized = search.startsWith('?') ? search.slice(1) : search;
-  const params = new URLSearchParams(normalized);
-  const raw = (
-    params.get('mb') ??
-    params.get('mobileBanner') ??
-    params.get('mobilebanner')
-  )
-    ?.trim()
-    .toLowerCase();
-
-  if (!raw) {
-    return DEFAULT_MOBILE_BANNER_VARIANT;
-  }
-
-  return MOBILE_BANNER_ALIASES[raw] ?? DEFAULT_MOBILE_BANNER_VARIANT;
-};
-
-export const usesPaperMobileHeader = (
-  variant: MobileBannerVariant
-): boolean => variant !== 'kinetic';
-
 export const computeScrollProgress = (
   scrollY: number,
   distance = 260
@@ -50,4 +6,48 @@ export const computeScrollProgress = (
     return 0;
   }
   return Math.min(scrollY / distance, 1);
+};
+
+export interface IntroSweepStep {
+  albumIndex: number;
+  atMs: number;
+  wipeMs: number;
+  isFinale: boolean;
+}
+
+/**
+ * Builds a decelerating reel sequence that sweeps through every featured
+ * photo once and lands cleanly on index 0 as the finale cover.
+ */
+export const buildIntroSweepSchedule = (count: number): IntroSweepStep[] => {
+  if (!Number.isFinite(count) || count <= 1) {
+    return [];
+  }
+
+  const total = Math.floor(count);
+  const steps: IntroSweepStep[] = [];
+  // Order: 1, 2, ..., total - 1, 0 (every photo appears once, landing on 0)
+  let elapsed = 0;
+
+  for (let orderPos = 0; orderPos < total; orderPos += 1) {
+    const isFirst = orderPos === 0;
+    const isFinale = orderPos === total - 1;
+    const albumIndex = isFinale ? 0 : orderPos + 1;
+
+    if (!isFirst) {
+      // Gently decelerating intervals: 170 -> 195 -> 225 -> 265ms
+      const gap = Math.round(170 + (orderPos - 1) * 30 + (isFinale ? 20 : 0));
+      elapsed += gap;
+    }
+
+    const wipeMs = isFirst ? 0 : isFinale ? 640 : 240 + (orderPos - 1) * 25;
+    steps.push({
+      albumIndex,
+      atMs: elapsed,
+      wipeMs,
+      isFinale,
+    });
+  }
+
+  return steps;
 };
