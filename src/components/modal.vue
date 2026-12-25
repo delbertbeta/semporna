@@ -13,6 +13,7 @@
         'hero-flipping': heroMode && heroFlipping,
         'hero-leaving': heroMode && heroLeaving,
       }"
+      :data-modal-intro-stage="introStage"
       v-if="visible"
     >
       <div class="modal-mask" @click="$emit('close')"></div>
@@ -38,17 +39,24 @@ import {
   getInitialModalEntered,
   getRealModalLoading,
 } from '@/utils/modal-loading';
+import { IntroStage } from '@/utils/intro-animation';
 
-const props = defineProps<{
-  visible: boolean;
-  size: 'small' | 'large' | 'middle';
-  loading?: boolean;
-  heroMode?: boolean;
-  heroActive?: boolean;
-  heroFlipping?: boolean;
-  heroOpening?: boolean;
-  heroLeaving?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    visible: boolean;
+    size: 'small' | 'large' | 'middle';
+    loading?: boolean;
+    heroMode?: boolean;
+    heroActive?: boolean;
+    heroFlipping?: boolean;
+    heroOpening?: boolean;
+    heroLeaving?: boolean;
+    introStage?: IntroStage;
+  }>(),
+  {
+    introStage: 'done',
+  }
+);
 defineEmits<{
   close: [];
 }>();
@@ -185,6 +193,28 @@ const handleAfterLeave = () => {
     opacity: 0;
     pointer-events: none;
   }
+
+  &[data-modal-intro-stage='loading'] {
+    .modal-mask,
+    .card-block {
+      opacity: 0;
+    }
+  }
+
+  &[data-modal-intro-stage='entering'] {
+    .modal-mask {
+      animation: modal-deep-mask-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card-block .front-box {
+      animation: modal-deep-card-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card-block .back-box {
+      animation: modal-deep-back-fan 420ms cubic-bezier(0.22, 1, 0.36, 1) 180ms
+        both;
+    }
+  }
 }
 
 .modal-enter-active,
@@ -308,7 +338,48 @@ const handleAfterLeave = () => {
   }
 }
 
+@keyframes modal-deep-mask-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-deep-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.955) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes modal-deep-back-fan {
+  from {
+    opacity: 0;
+    transform: rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(3deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .modal-container[data-modal-intro-stage] {
+    .modal-mask,
+    .card-block,
+    .card-block .front-box,
+    .card-block .back-box {
+      opacity: 1 !important;
+      animation: none !important;
+    }
+  }
+
   .hero-modal-enter-from .card-block,
   .hero-modal-leave-to .card-block {
     transform: none;

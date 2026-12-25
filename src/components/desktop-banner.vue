@@ -2,7 +2,7 @@
   <section
     v-if="featuredAlbums.length && activeAlbum"
     class="desktop-banner full-screen-banner"
-    :data-intro-stage="introStage"
+    :data-intro-stage="homeIntroStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
     @mouseenter="isHovered = true"
@@ -127,7 +127,8 @@ const TRACK_GAP = 10;
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
 const { albums } = storeToRefs(albumStore);
-const { isAnyModalOpen, hiddenSourceKey, introStage } = storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey, homeIntroStage } =
+  storeToRefs(appStore);
 
 const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
@@ -142,12 +143,12 @@ const isAutoplayPaused = computed(
   () =>
     isHovered.value ||
     isAnyModalOpen.value ||
-    introStage.value !== 'done' ||
+    homeIntroStage.value !== 'done' ||
     featuredAlbums.value.length <= 1
 );
 
 const getPanelIntroStyle = (idx: number) =>
-  introStage.value !== 'done'
+  homeIntroStage.value !== 'done'
     ? { '--panel-intro-delay': `${getBannerPanelIntroDelayMs(idx)}ms` }
     : undefined;
 
@@ -219,7 +220,7 @@ const formatLocation = (album: AlbumMeta) =>
   [album.mainArea, album.subArea].filter(Boolean).join(' · ');
 
 const selectSlide = (idx: number) => {
-  if (introStage.value !== 'done') {
+  if (homeIntroStage.value !== 'done') {
     appStore.completeIntroEntrance();
   }
   activeIndex.value = idx;
@@ -231,7 +232,7 @@ const stepSlide = (delta: number) => {
   if (total <= 1) {
     return;
   }
-  if (introStage.value !== 'done') {
+  if (homeIntroStage.value !== 'done') {
     appStore.completeIntroEntrance();
   }
   activeIndex.value = (activeIndex.value + delta + total) % total;

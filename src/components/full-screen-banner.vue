@@ -1,17 +1,17 @@
 <template>
   <section
-    v-if="targetAlbums.length && activeAlbum"
     class="full-screen-banner kinetic-banner"
     :class="{
       'is-sweeping': isIntroSweeping,
       'is-sweep-finale': isSweepFinale,
     }"
-    :data-intro-stage="introStage"
+    :data-intro-stage="homeIntroStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
   >
     <div class="kinetic-wrapper">
       <div
+        v-if="targetAlbums.length && activeAlbum"
         class="kinetic-frame"
         :style="kineticFrameStyle"
         role="button"
@@ -118,7 +118,8 @@ const AUTOPLAY_INTERVAL_MS = 8000;
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
 const { albums } = storeToRefs(albumStore);
-const { isAnyModalOpen, hiddenSourceKey, introStage } = storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey, homeIntroStage } =
+  storeToRefs(appStore);
 
 const targetAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
@@ -187,7 +188,7 @@ const scheduleAutoplay = () => {
     prefersReducedMotion() ||
     isAnyModalOpen.value ||
     isIntroSweeping.value ||
-    introStage.value !== 'done' ||
+    homeIntroStage.value !== 'done' ||
     targetAlbums.value.length <= 1
   ) {
     return;
@@ -275,7 +276,7 @@ const startIntroSweep = () => {
 
 // Trigger reel sweep once data is ready and darkroom opens
 watch(
-  [introStage, () => targetAlbums.value.length],
+  [homeIntroStage, () => targetAlbums.value.length],
   ([stage, len]) => {
     if (stage === 'entering' && len > 1 && !hasPlayedIntroSweep) {
       startIntroSweep();
@@ -385,7 +386,7 @@ const stepSlide = (delta: 1 | -1) => {
   if (isIntroSweeping.value) {
     stopIntroSweep();
   }
-  if (introStage.value !== 'done') {
+  if (homeIntroStage.value !== 'done') {
     appStore.completeIntroEntrance();
   }
 

@@ -12,7 +12,11 @@
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <div class="mobile-modal-container" v-if="visible">
+    <div
+      class="mobile-modal-container"
+      :data-modal-intro-stage="introStage"
+      v-if="visible"
+    >
       <loading-placeholder :loading="Boolean(loading)" theme="black" />
       <slot></slot>
     </div>
@@ -20,13 +24,20 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, watch } from 'vue';
+import { onMounted, onUnmounted, watch } from 'vue';
 import LoadingPlaceholder from './loading-placeholder.vue';
+import { IntroStage } from '@/utils/intro-animation';
 
-const props = defineProps<{
-  visible: boolean;
-  loading?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    visible: boolean;
+    loading?: boolean;
+    introStage?: IntroStage;
+  }>(),
+  {
+    introStage: 'done',
+  }
+);
 
 const scrollLockState = {
   locked: false,
@@ -176,6 +187,12 @@ watch(
     immediate: true,
   }
 );
+
+onMounted(() => {
+  if (props.visible) {
+    hideUnderlyingHomeStage();
+  }
+});
 
 onUnmounted(() => {
   unlockDocumentScroll();

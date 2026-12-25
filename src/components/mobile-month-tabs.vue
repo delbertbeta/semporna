@@ -230,8 +230,17 @@ const updateDockedState = () => {
   if (!sentinelRef.value) {
     return;
   }
-  isDocked.value = sentinelRef.value.getBoundingClientRect().top <= 0;
+  isDocked.value =
+    window.scrollY > 0 &&
+    sentinelRef.value.getBoundingClientRect().top <= 0;
 };
+
+watch(
+  () => albums.value.length,
+  () => {
+    void nextTick(updateDockedState);
+  }
+);
 
 onMounted(() => {
   void nextTick(syncIndicators);

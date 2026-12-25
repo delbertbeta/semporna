@@ -3,7 +3,8 @@
   <mobile-modal-wrapper
     v-if="isMobile"
     :visible="showAlbumModal"
-    :loading="loading"
+    :loading="loading && modalIntroStage === 'done'"
+    :intro-stage="modalIntroStage"
   >
     <div
       class="album-modal-mobile"
@@ -11,6 +12,7 @@
         'mobile-chrome-hidden': isMobileChromeHidden,
         'mobile-photo-zoomed': isMobilePhotoZoomed,
       }"
+      :data-modal-intro-stage="modalIntroStage"
     >
       <!-- 照片 Swiper（始终 100% 全屏暗房，绝不挤压） -->
       <div class="mobile-photo-area">
@@ -173,7 +175,8 @@
     v-else
     @close="handleCloseModal"
     :visible="showAlbumModal"
-    :loading="loading"
+    :loading="loading && modalIntroStage === 'done'"
+    :intro-stage="modalIntroStage"
     hero-mode
     :hero-active="isHeroTransitionActive"
     :hero-flipping="heroPhase === 'entering'"
@@ -181,7 +184,7 @@
     :hero-leaving="isHeroLeaving"
     size="large"
   >
-    <div class="album-modal">
+    <div class="album-modal" :data-modal-intro-stage="modalIntroStage">
       <div class="image-container">
         <album-media-badges
           v-show="!isImageLoading && !isHeroOpening"
@@ -212,7 +215,7 @@
           :live-photo-autoplay="livePhotoAutoplay"
           :live-photo-play-signal="livePhotoPlaySignal"
           :hide-image-for-hero="hideActiveImageForHero"
-          :suppress-loading-overlay="isHeroOpening"
+          :suppress-loading-overlay="isHeroOpening || modalIntroStage !== 'done'"
           @slideChange="handleSlideChange"
           @image-loading-state="handleImageLoadingState"
           @live-photo-playing-change="handleLivePhotoPlayingChange"
@@ -301,12 +304,15 @@ const {
   syncHeroBackContent,
   notifyModalImageReady,
   startReturnFlight,
+  markDeepLinkAlbumReady,
+  completeIntroEntrance,
 } = store;
 const {
   heroPhase,
   activeHeroOrigin,
   isHeroOpening,
   isHeroLeaving,
+  modalIntroStage,
 } = storeToRefs(store);
 const route = useRoute();
 
@@ -444,6 +450,9 @@ const handleImageLoadingState = (loadingState: boolean) => {
 };
 
 const handleSlideChange = (photo: AlbumRes['photos'][0]) => {
+  if (modalIntroStage.value !== 'done') {
+    completeIntroEntrance();
+  }
   currentPhoto.value = photo;
   isCaptionExpanded.value = false;
   showMobileExif.value = false;
@@ -543,6 +552,7 @@ const fetchAlbumDetail = async (id: string) => {
   if (albumCache.has(id)) {
     loading.value = false;
     albumDetail.value = albumCache.get(id) || null;
+    markDeepLinkAlbumReady();
     return;
   }
 
@@ -570,6 +580,7 @@ const fetchAlbumDetail = async (id: string) => {
   } finally {
     if (activeAlbumRequestId.value === id) {
       loading.value = false;
+      markDeepLinkAlbumReady();
     }
   }
 };
@@ -693,6 +704,7 @@ const handleLivePhotoReplay = () => {
     width: 100%;
     height: 100%;
     position: relative;
+    overflow: hidden;
     background-color: #212121;
   }
 
@@ -1098,12 +1110,83 @@ const handleLivePhotoReplay = () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .album-modal[data-modal-intro-stage] .image-container :deep(.swiper),
+  .album-modal-mobile[data-modal-intro-stage] .mobile-photo-area :deep(.swiper),
+  .album-modal-mobile[data-modal-intro-stage] .mobile-top-bar,
+  .album-modal-mobile[data-modal-intro-stage] .mobile-bottom-dock {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
   .mobile-popover-fade-enter-from .mobile-exif-popover,
   .mobile-popover-fade-leave-to .mobile-exif-popover,
   .album-modal-mobile.mobile-chrome-hidden .mobile-top-bar,
   .album-modal-mobile.mobile-chrome-hidden :deep(.media-badges-row.mobile),
   .album-modal-mobile.mobile-chrome-hidden .mobile-bottom-dock {
     transform: none;
+  }
+}
+
+.album-modal[data-modal-intro-stage='entering'] {
+  .image-container :deep(.swiper) {
+    animation: modal-deep-photo-expose 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.album-modal-mobile[data-modal-intro-stage='loading'] {
+  .mobile-photo-area :deep(.swiper),
+  .mobile-top-bar,
+  .mobile-bottom-dock {
+    opacity: 0;
+  }
+}
+
+.album-modal-mobile[data-modal-intro-stage='entering'] {
+  .mobile-photo-area :deep(.swiper) {
+    animation: modal-deep-photo-expose 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .mobile-top-bar {
+    animation: modal-deep-top-in 420ms var(--ease-out) 160ms both;
+  }
+
+  .mobile-bottom-dock {
+    animation: modal-deep-dock-in 440ms var(--ease-out) 220ms both;
+  }
+}
+
+@keyframes modal-deep-photo-expose {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+    filter: blur(8px) brightness(0.72) saturate(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) brightness(1) saturate(1);
+  }
+}
+
+@keyframes modal-deep-top-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-deep-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 </style>

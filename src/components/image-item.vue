@@ -5,7 +5,7 @@
       'is-book-enabled': bookEnabled,
       'is-hero-active': isHeroHidden,
     }"
-    :data-intro-stage="introStage"
+    :data-intro-stage="homeIntroStage"
     :style="cardIntroStyle"
     :tabindex="bookEnabled ? 0 : undefined"
     role="button"
@@ -94,12 +94,12 @@ const cardAriaLabel = computed(() =>
 
 const store = useAppStore();
 const { openAlbumModal } = store;
-const { hiddenSourceKey, introStage } = storeToRefs(store);
+const { hiddenSourceKey, homeIntroStage } = storeToRefs(store);
 const { isMobile } = useScrollOffset();
 
 const bookEnabled = computed(() => shouldEnableImageItemHover(isMobile.value));
 const cardIntroStyle = computed(() =>
-  introStage.value !== 'done'
+  homeIntroStage.value !== 'done'
     ? { '--card-intro-delay': `${getCardIntroDelayMs(props.index ?? 0)}ms` }
     : undefined
 );

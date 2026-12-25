@@ -14,7 +14,11 @@ import {
   isRectVisibleInViewport,
   unscaleRectFromCenter,
 } from '@/utils/hero-transition';
-import { INTRO_TIMING, IntroStage } from '@/utils/intro-animation';
+import {
+  INTRO_TIMING,
+  IntroStage,
+  IntroTarget,
+} from '@/utils/intro-animation';
 
 export type HeroSourceKind = 'card' | 'banner';
 export type HeroPhase = 'idle' | 'entering' | 'holding' | 'leaving';
@@ -142,13 +146,26 @@ export const useAppStore = defineStore('app', () => {
   const modalImageReady = ref(false);
   let flightToken = 0;
 
-  const shouldBypassIntro = () => (
-    prefersReducedMotion() ||
-    isAlbumDeepLinkPath() ||
-    router.currentRoute.value.name === ALBUM_ROUTE_NAME
+  const resolveInitialIntroTarget = (): IntroTarget => {
+    if (prefersReducedMotion()) {
+      return 'none';
+    }
+    if (
+      isAlbumDeepLinkPath() ||
+      router.currentRoute.value.name === ALBUM_ROUTE_NAME
+    ) {
+      return 'album';
+    }
+    return 'home';
+  };
+
+  const introTarget = ref<IntroTarget>(resolveInitialIntroTarget());
+  const introStage = ref<IntroStage>(
+    introTarget.value === 'none' ? 'done' : 'loading'
   );
-  const introStage = ref<IntroStage>(shouldBypassIntro() ? 'done' : 'loading');
+  const deepLinkAlbumReady = ref(introTarget.value !== 'album');
   let introDoneTimer: ReturnType<typeof setTimeout> | null = null;
+  let deepLinkFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   const clearIntroTimer = () => {
     if (introDoneTimer) {
@@ -156,6 +173,33 @@ export const useAppStore = defineStore('app', () => {
       introDoneTimer = null;
     }
   };
+
+  const clearDeepLinkFallbackTimer = () => {
+    if (deepLinkFallbackTimer) {
+      clearTimeout(deepLinkFallbackTimer);
+      deepLinkFallbackTimer = null;
+    }
+  };
+
+  const markDeepLinkAlbumReady = () => {
+    clearDeepLinkFallbackTimer();
+    deepLinkAlbumReady.value = true;
+  };
+
+  if (introTarget.value === 'album' && typeof window !== 'undefined') {
+    deepLinkFallbackTimer = setTimeout(() => {
+      deepLinkAlbumReady.value = true;
+      deepLinkFallbackTimer = null;
+    }, INTRO_TIMING.deepLinkTimeoutMs);
+  }
+
+  const homeIntroStage = computed<IntroStage>(() =>
+    introTarget.value === 'home' ? introStage.value : 'done'
+  );
+
+  const modalIntroStage = computed<IntroStage>(() =>
+    introTarget.value === 'album' ? introStage.value : 'done'
+  );
 
   const completeIntroEntrance = () => {
     clearIntroTimer();
@@ -167,7 +211,7 @@ export const useAppStore = defineStore('app', () => {
       return;
     }
 
-    if (shouldBypassIntro()) {
+    if (introTarget.value === 'none' || prefersReducedMotion()) {
       completeIntroEntrance();
       return;
     }
@@ -442,6 +486,10 @@ export const useAppStore = defineStore('app', () => {
   };
 
   const closeAlbumModal = async (snapshot?: HeroCloseSnapshot) => {
+    markDeepLinkAlbumReady();
+    if (introStage.value !== 'done') {
+      completeIntroEntrance();
+    }
     startReturnFlight(snapshot);
 
     const isAlbumRoute = router.currentRoute.value.name === ALBUM_ROUTE_NAME;
@@ -456,7 +504,12 @@ export const useAppStore = defineStore('app', () => {
   };
 
   return {
+    introTarget,
     introStage,
+    homeIntroStage,
+    modalIntroStage,
+    deepLinkAlbumReady,
+    markDeepLinkAlbumReady,
     beginIntroEntrance,
     completeIntroEntrance,
     isAnyModalOpen,

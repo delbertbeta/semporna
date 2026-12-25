@@ -1,10 +1,12 @@
 export type IntroStage = 'loading' | 'entering' | 'done';
+export type IntroTarget = 'home' | 'album' | 'none';
 
 export const INTRO_TIMING = {
   minDisplayMs: 620,
   handoffDelayMs: 120,
   exitDurationMs: 480,
   stageDurationMs: 1250,
+  deepLinkTimeoutMs: 4000,
 } as const;
 
 // Non-uniform shrinking intervals (50, 42, 36, 30, 24ms); cards beyond index 5 arrive together

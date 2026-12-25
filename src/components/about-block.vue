@@ -2,7 +2,7 @@
   <div
     class="about-block"
     :class="{ 'no-blur': isAnyModalOpen }"
-    :data-intro-stage="introStage"
+    :data-intro-stage="homeIntroStage"
   >
     <sidebar-content />
   </div>
@@ -14,7 +14,7 @@ import { storeToRefs } from 'pinia';
 import SidebarContent from './sidebar-content.vue';
 
 const store = useAppStore();
-const { isAnyModalOpen, introStage } = storeToRefs(store);
+const { isAnyModalOpen, homeIntroStage } = storeToRefs(store);
 </script>
 
 <style lang="less" scoped>
