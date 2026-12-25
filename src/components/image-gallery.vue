@@ -40,6 +40,7 @@ useScrollParallax({
   scrollContainerRef: scrollWrapperRef,
   isMobile,
   isPaused: isAnyModalOpen,
+  contentTrigger: computed(() => store.albums.length),
 });
 
 const handleScroll = throttle(() => {

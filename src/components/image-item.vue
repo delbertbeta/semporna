@@ -45,14 +45,16 @@
       </template>
 
       <div class="book-cover">
-        <img
-          ref="imgRef"
-          class="image sdr-limit"
-          :class="{ 'is-hero-hidden': isHeroHidden }"
-          :data-album-card-id="item.id"
-          :src="posterSrc"
-          :alt="cardAriaLabel"
-        />
+        <div class="book-photo-window">
+          <img
+            ref="imgRef"
+            class="image sdr-limit"
+            :class="{ 'is-hero-hidden': isHeroHidden }"
+            :data-album-card-id="item.id"
+            :src="posterSrc"
+            :alt="cardAriaLabel"
+          />
+        </div>
 
         <div v-if="bookEnabled" class="book-cover-caption" aria-hidden="true">
           <span class="book-cover-location">{{ locationLabel }}</span>
@@ -355,12 +357,21 @@ const handleItemClick = () => {
   color: rgba(97, 138, 84, 0.85);
 }
 
+.book-photo-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  line-height: 0;
+}
+
 .image {
   display: block;
   height: auto;
   width: 100%;
   max-height: 600px;
   object-fit: cover;
+  transform: translate3d(0, 0, 0) scale(1.11);
+  transform-origin: center center;
 
   &.is-hero-hidden {
     opacity: 0;
@@ -446,6 +457,10 @@ const handleItemClick = () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .image {
+    transform: none;
+  }
+
   .image-box.is-book-enabled:not(.is-hero-active):hover,
   .image-box.is-book-enabled:not(.is-hero-active):focus-visible {
     .book-cover {
@@ -488,6 +503,10 @@ const handleItemClick = () => {
     box-shadow: none;
     transform: none;
     transition: none;
+  }
+
+  .book-photo-window {
+    border-radius: 4px;
   }
 
   .image {

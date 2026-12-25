@@ -264,6 +264,7 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   gap: 10px;
   height: clamp(380px, 53vh, 470px);
   width: 100%;
+  transform-origin: center bottom;
 }
 
 .accordion-panel {
@@ -300,7 +301,7 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   left: 50%;
   transform: translate3d(-50%, -50%, 0);
   width: 100%;
-  height: calc(100% + 72px);
+  height: calc(100% + 112px);
   max-width: none;
   display: block;
   object-fit: cover;

@@ -1,6 +1,7 @@
 <template>
   <div class="about-block" :class="{ 'no-blur': isAnyModalOpen }">
     <sidebar-content />
+    <div class="sidebar-scroll-progress" aria-hidden="true" />
   </div>
 </template>
 
@@ -32,6 +33,28 @@ const { isAnyModalOpen } = storeToRefs(store);
   &.no-blur {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+}
+
+.sidebar-scroll-progress {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  bottom: 0;
+  width: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(43, 78, 32, 0.25) 0%,
+    #2b4e20 100%
+  );
+  transform-origin: top center;
+  transform: scaleY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-scroll-progress {
+    display: none;
   }
 }
 
