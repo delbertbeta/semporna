@@ -2,7 +2,6 @@
   <section
     v-if="featuredAlbums.length && activeAlbum"
     class="desktop-banner full-screen-banner"
-    :data-intro-variant="introVariant"
     :data-intro-stage="introStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
@@ -128,8 +127,7 @@ const TRACK_GAP = 10;
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
 const { albums } = storeToRefs(albumStore);
-const { isAnyModalOpen, hiddenSourceKey, introVariant, introStage } =
-  storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey, introStage } = storeToRefs(appStore);
 
 const featuredAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
@@ -585,35 +583,14 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   }
 }
 
-.desktop-banner[data-intro-stage='loading']:not([data-intro-variant='off']) {
+.desktop-banner[data-intro-stage='loading'] {
   .accordion-panel,
   .accordion-footer {
     opacity: 0;
   }
 }
 
-/* Variant A: Editorial Curtain Fan-Out */
-.desktop-banner[data-intro-stage='entering'][data-intro-variant='curtain'] {
-  .accordion-panel {
-    animation: banner-panel-curtain 640ms var(--ease-out)
-      var(--panel-intro-delay, 0ms) both;
-  }
-
-  .accordion-panel.is-open .panel-photo {
-    animation: banner-photo-settle 780ms @glide-ease 0ms both;
-  }
-
-  .accordion-panel.is-open .panel-open-caption {
-    animation: banner-caption-rise 420ms var(--ease-out) 220ms both;
-  }
-
-  .accordion-footer {
-    animation: banner-footer-fade 320ms var(--ease-out) 320ms both;
-  }
-}
-
-/* Variant B: Darkroom Aperture Exposure */
-.desktop-banner[data-intro-stage='entering'][data-intro-variant='darkroom'] {
+.desktop-banner[data-intro-stage='entering'] {
   .accordion-panel {
     animation: banner-panel-darkroom 760ms @glide-ease
       var(--panel-intro-delay, 0ms) both;
@@ -632,34 +609,6 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   }
 }
 
-/* Variant C: Crisp Accordion Unfold */
-.desktop-banner[data-intro-stage='entering'][data-intro-variant='choreo'] {
-  .accordion-track {
-    animation: banner-track-unfold 560ms var(--ease-out) 0ms both;
-  }
-
-  .accordion-panel.is-open .panel-open-caption {
-    animation: banner-caption-rise 360ms var(--ease-out) 180ms both;
-  }
-
-  .accordion-footer {
-    animation: banner-footer-fade 260ms var(--ease-out) 240ms both;
-  }
-}
-
-@keyframes banner-panel-curtain {
-  from {
-    opacity: 0;
-    clip-path: inset(100% 0 0 0 round 16px);
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0 round 16px);
-    transform: translateY(0);
-  }
-}
-
 @keyframes banner-panel-darkroom {
   from {
     opacity: 0;
@@ -668,28 +617,6 @@ const handlePanelClick = (album: AlbumMeta, idx: number, event: Event) => {
   to {
     opacity: 1;
     clip-path: inset(0 0 0 0 round 16px);
-  }
-}
-
-@keyframes banner-track-unfold {
-  from {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0 round 16px);
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0 round 16px);
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes banner-photo-settle {
-  from {
-    transform: translate(-50%, -50%) scale(1.07);
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1);
   }
 }
 

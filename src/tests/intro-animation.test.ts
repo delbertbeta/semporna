@@ -4,24 +4,14 @@ import assert from 'node:assert/strict';
 import {
   BANNER_PANEL_STAGGER_MS,
   CARD_INTRO_STAGGER_MS,
-  DEFAULT_INTRO_VARIANT,
+  INTRO_TIMING,
   getBannerPanelIntroDelayMs,
   getCardIntroDelayMs,
-  parseIntroVariant,
 } from '../utils/intro-animation.ts';
 
-test('parseIntroVariant resolves named variants, numeric aliases, off, and default', () => {
-  assert.equal(parseIntroVariant(''), DEFAULT_INTRO_VARIANT);
-  assert.equal(parseIntroVariant(undefined), DEFAULT_INTRO_VARIANT);
-  assert.equal(parseIntroVariant('?intro=curtain'), 'curtain');
-  assert.equal(parseIntroVariant('?intro=1'), 'curtain');
-  assert.equal(parseIntroVariant('?intro=darkroom'), 'darkroom');
-  assert.equal(parseIntroVariant('?intro=2'), 'darkroom');
-  assert.equal(parseIntroVariant('?intro=choreo'), 'choreo');
-  assert.equal(parseIntroVariant('?intro=3'), 'choreo');
-  assert.equal(parseIntroVariant('?intro=OFF'), 'off');
-  assert.equal(parseIntroVariant('?intro=0'), 'off');
-  assert.equal(parseIntroVariant('?foo=bar&intro=unknown'), DEFAULT_INTRO_VARIANT);
+test('darkroom intro timing overlaps stage entrance before overlay unmount', () => {
+  assert.ok(INTRO_TIMING.handoffDelayMs < INTRO_TIMING.exitDurationMs);
+  assert.ok(INTRO_TIMING.stageDurationMs > INTRO_TIMING.exitDurationMs);
 });
 
 test('card stagger delays are non-uniform, strictly shrinking, and capped after index 5', () => {

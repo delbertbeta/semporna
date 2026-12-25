@@ -2,7 +2,6 @@
   <div
     class="about-block"
     :class="{ 'no-blur': isAnyModalOpen }"
-    :data-intro-variant="introVariant"
     :data-intro-stage="introStage"
   >
     <sidebar-content />
@@ -15,7 +14,7 @@ import { storeToRefs } from 'pinia';
 import SidebarContent from './sidebar-content.vue';
 
 const store = useAppStore();
-const { isAnyModalOpen, introVariant, introStage } = storeToRefs(store);
+const { isAnyModalOpen, introStage } = storeToRefs(store);
 </script>
 
 <style lang="less" scoped>
@@ -39,31 +38,12 @@ const { isAnyModalOpen, introVariant, introStage } = storeToRefs(store);
     -webkit-backdrop-filter: none;
   }
 
-  &[data-intro-stage='loading']:not([data-intro-variant='off']) {
+  &[data-intro-stage='loading'] {
     opacity: 0;
   }
 
-  &[data-intro-stage='entering'][data-intro-variant='curtain'] {
-    animation: sidebar-curtain-in 520ms var(--ease-out) 60ms both;
-  }
-
-  &[data-intro-stage='entering'][data-intro-variant='darkroom'] {
+  &[data-intro-stage='entering'] {
     animation: sidebar-darkroom-in 520ms var(--ease-out) 140ms both;
-  }
-
-  &[data-intro-stage='entering'][data-intro-variant='choreo'] {
-    animation: sidebar-choreo-in 380ms var(--ease-out) 40ms both;
-  }
-}
-
-@keyframes sidebar-curtain-in {
-  from {
-    opacity: 0;
-    transform: translateX(-18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 
@@ -75,17 +55,6 @@ const { isAnyModalOpen, introVariant, introStage } = storeToRefs(store);
   to {
     opacity: 1;
     filter: blur(0);
-  }
-}
-
-@keyframes sidebar-choreo-in {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 

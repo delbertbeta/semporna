@@ -14,13 +14,7 @@ import {
   isRectVisibleInViewport,
   unscaleRectFromCenter,
 } from '@/utils/hero-transition';
-import {
-  DEFAULT_INTRO_VARIANT,
-  INTRO_TIMING,
-  IntroStage,
-  IntroVariant,
-  parseIntroVariant,
-} from '@/utils/intro-animation';
+import { INTRO_TIMING, IntroStage } from '@/utils/intro-animation';
 
 export type HeroSourceKind = 'card' | 'banner';
 export type HeroPhase = 'idle' | 'entering' | 'holding' | 'leaving';
@@ -148,13 +142,7 @@ export const useAppStore = defineStore('app', () => {
   const modalImageReady = ref(false);
   let flightToken = 0;
 
-  const introVariant = ref<IntroVariant>(
-    typeof window !== 'undefined'
-      ? parseIntroVariant(window.location.search)
-      : DEFAULT_INTRO_VARIANT
-  );
   const shouldBypassIntro = () => (
-    introVariant.value === 'off' ||
     prefersReducedMotion() ||
     isAlbumDeepLinkPath() ||
     router.currentRoute.value.name === ALBUM_ROUTE_NAME
@@ -186,11 +174,10 @@ export const useAppStore = defineStore('app', () => {
 
     introStage.value = 'entering';
     clearIntroTimer();
-    const { stageDurationMs } = INTRO_TIMING[introVariant.value];
     introDoneTimer = setTimeout(() => {
       introStage.value = 'done';
       introDoneTimer = null;
-    }, stageDurationMs);
+    }, INTRO_TIMING.stageDurationMs);
   };
 
   const isAnyModalOpen = computed(() => (
@@ -469,7 +456,6 @@ export const useAppStore = defineStore('app', () => {
   };
 
   return {
-    introVariant,
     introStage,
     beginIntroEntrance,
     completeIntroEntrance,

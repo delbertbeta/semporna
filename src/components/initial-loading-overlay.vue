@@ -2,13 +2,10 @@
   <div
     v-if="visible"
     class="initial-loading-overlay"
-    :class="[
-      `is-variant-${introVariant}`,
-      { 'is-leaving': isLeaving },
-    ]"
+    :class="{ 'is-leaving': isLeaving }"
     aria-hidden="true"
   >
-    <div v-if="introVariant === 'darkroom'" class="darkroom-frame">
+    <div class="darkroom-frame">
       <span class="frame-corner frame-corner--tl" />
       <span class="frame-corner frame-corner--tr" />
       <span class="frame-corner frame-corner--bl" />
@@ -16,18 +13,9 @@
     </div>
 
     <div class="overlay-mark">
-      <img
-        class="overlay-logo"
-        src="../assets/img/logo.png"
-        alt=""
-      />
-      <div v-if="introVariant !== 'choreo'" class="overlay-wordmark">
-        Delbert &amp; Shyrii
-      </div>
-      <div
-        v-if="introVariant === 'curtain' || introVariant === 'darkroom'"
-        class="overlay-line"
-      >
+      <img class="overlay-logo" src="../assets/img/logo.png" alt="" />
+      <div class="overlay-wordmark">Delbert &amp; Shyrii</div>
+      <div class="overlay-line">
         <span class="overlay-line-fill" />
       </div>
     </div>
@@ -36,7 +24,6 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { storeToRefs } from 'pinia';
 import { useAppStore } from '@/store';
 import { INTRO_TIMING } from '@/utils/intro-animation';
 
@@ -45,14 +32,10 @@ const props = defineProps<{
 }>();
 
 const appStore = useAppStore();
-const { introVariant } = storeToRefs(appStore);
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const isBypassMode = () =>
-  introVariant.value === 'off' || prefersReducedMotion();
 
 const visible = ref(props.loading);
 const isLeaving = ref(false);
@@ -83,10 +66,9 @@ const startExitSequence = () => {
     return;
   }
 
-  const timing = INTRO_TIMING[introVariant.value];
-  const reduced = isBypassMode();
-  const handoffMs = reduced ? 0 : timing.handoffDelayMs;
-  const exitMs = reduced ? 180 : timing.exitDurationMs;
+  const reduced = prefersReducedMotion();
+  const handoffMs = reduced ? 0 : INTRO_TIMING.handoffDelayMs;
+  const exitMs = reduced ? 180 : INTRO_TIMING.exitDurationMs;
 
   isLeaving.value = true;
 
@@ -109,8 +91,7 @@ const startExitSequence = () => {
 const scheduleReveal = () => {
   clearTimers();
 
-  const timing = INTRO_TIMING[introVariant.value];
-  const minDisplayMs = isBypassMode() ? 0 : timing.minDisplayMs;
+  const minDisplayMs = prefersReducedMotion() ? 0 : INTRO_TIMING.minDisplayMs;
   const elapsed = Date.now() - shownAt.value;
   const remaining = Math.max(minDisplayMs - elapsed, 0);
 
@@ -152,8 +133,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="less" scoped>
-@import '../assets/less/variant.less';
-
 .initial-loading-overlay {
   position: fixed;
   inset: 0;
@@ -161,9 +140,17 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: @ui-bg-color;
-  color: #2f2a24;
+  background: radial-gradient(
+    circle at 50% 48%,
+    #23201c 0%,
+    #171614 68%,
+    #11100e 100%
+  );
+  color: #f7f5f0;
   overflow: hidden;
+  transition:
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 
   &::before {
     content: '';
@@ -171,12 +158,24 @@ onBeforeUnmount(() => {
     inset: 0;
     background-image: url('../assets/img/bg-pattern.png');
     background-repeat: repeat;
-    opacity: 0.32;
+    opacity: 0.08;
     pointer-events: none;
   }
 
   &.is-leaving {
     pointer-events: none;
+    opacity: 0;
+    transform: scale(1.03);
+
+    .overlay-mark {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    .darkroom-frame {
+      opacity: 0;
+      transform: scale(1.12);
+    }
   }
 }
 
@@ -197,6 +196,7 @@ onBeforeUnmount(() => {
   height: 48px;
   border-radius: 50%;
   display: block;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.45));
   animation: mark-enter 420ms var(--ease-out) both;
 }
 
@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: rgba(43, 78, 32, 0.84);
+  color: rgba(247, 245, 240, 0.86);
   animation: mark-enter 460ms var(--ease-out) 60ms both;
 }
 
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
   width: 72px;
   height: 1.5px;
   border-radius: 9999px;
-  background: rgba(43, 78, 32, 0.14);
+  background: rgba(247, 245, 240, 0.14);
   overflow: hidden;
   margin-top: 2px;
 }
@@ -221,73 +221,9 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: 100%;
-  background: @ui-color-secondary;
+  background: rgba(247, 245, 240, 0.78);
   transform-origin: left center;
   animation: line-sweep 1.1s var(--ease-in-out) infinite;
-}
-
-/* Variant A: Editorial Curtain Lift */
-.is-variant-curtain {
-  clip-path: inset(0 0 0 0);
-  transition: clip-path 560ms var(--ease-in-out);
-
-  &.is-leaving {
-    clip-path: inset(0 0 100% 0);
-
-    .overlay-mark {
-      opacity: 0;
-      transform: translateY(-16px);
-    }
-  }
-}
-
-/* Variant B: Darkroom Aperture */
-.is-variant-darkroom {
-  background: radial-gradient(
-    circle at 50% 48%,
-    #23201c 0%,
-    #171614 68%,
-    #11100e 100%
-  );
-  color: #f7f5f0;
-  transition:
-    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
-
-  &::before {
-    opacity: 0.08;
-  }
-
-  .overlay-logo {
-    filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.45));
-  }
-
-  .overlay-wordmark {
-    color: rgba(247, 245, 240, 0.86);
-  }
-
-  .overlay-line {
-    background: rgba(247, 245, 240, 0.14);
-  }
-
-  .overlay-line-fill {
-    background: rgba(247, 245, 240, 0.78);
-  }
-
-  &.is-leaving {
-    opacity: 0;
-    transform: scale(1.03);
-
-    .overlay-mark {
-      opacity: 0;
-      transform: scale(0.96);
-    }
-
-    .darkroom-frame {
-      opacity: 0;
-      transform: scale(1.12);
-    }
-  }
 }
 
 .darkroom-frame {
@@ -338,21 +274,6 @@ onBeforeUnmount(() => {
   border-right-width: 1.5px;
 }
 
-/* Variant C: Fast Minimal Paper Fade */
-.is-variant-choreo,
-.is-variant-off {
-  transition: opacity 260ms var(--ease-out);
-
-  &.is-leaving {
-    opacity: 0;
-
-    .overlay-mark {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-  }
-}
-
 @keyframes mark-enter {
   from {
     opacity: 0;
@@ -388,18 +309,12 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .initial-loading-overlay,
-  .is-variant-curtain,
-  .is-variant-darkroom,
-  .is-variant-choreo,
-  .is-variant-off {
-    clip-path: none !important;
+  .initial-loading-overlay {
     transform: none !important;
     transition: opacity 180ms ease !important;
 
     &.is-leaving {
       opacity: 0;
-      clip-path: none !important;
       transform: none !important;
     }
   }

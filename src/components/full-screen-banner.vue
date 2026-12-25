@@ -6,7 +6,6 @@
       'is-mobile-banner-swiping': isBannerSwiping,
       'no-blur': isAnyModalOpen,
     }"
-    :data-intro-variant="introVariant"
     :data-intro-stage="introStage"
   >
     <swiper
@@ -99,8 +98,7 @@ import { getSdrPosterUrl } from '@/utils/hdr';
 
 const albumStore = useAlbumStore();
 const appStore = useAppStore();
-const { isAnyModalOpen, hiddenSourceKey, introVariant, introStage } =
-  storeToRefs(appStore);
+const { isAnyModalOpen, hiddenSourceKey, introStage } = storeToRefs(appStore);
 const { isMobile } = useScrollOffset();
 const { albums } = storeToRefs(albumStore);
 const modules = [Autoplay];
@@ -616,7 +614,7 @@ onUnmounted(() => {
   }
 }
 
-.full-screen-banner[data-intro-stage='loading']:not([data-intro-variant='off']) {
+.full-screen-banner[data-intro-stage='loading'] {
   .full-screen-banner-img,
   .info-tag,
   .info-tag-backdrop,
@@ -625,21 +623,7 @@ onUnmounted(() => {
   }
 }
 
-.full-screen-banner[data-intro-stage='entering'][data-intro-variant='curtain'] {
-  .swiper-slide-active .full-screen-banner-img {
-    animation: mobile-hero-curtain 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .swiper-slide-active .info-tag {
-    animation: mobile-hero-caption 460ms var(--ease-out) 160ms both;
-  }
-
-  .autoplay-progress {
-    animation: mobile-hero-fade 300ms var(--ease-out) 280ms both;
-  }
-}
-
-.full-screen-banner[data-intro-stage='entering'][data-intro-variant='darkroom'] {
+.full-screen-banner[data-intro-stage='entering'] {
   .swiper-slide-active .full-screen-banner-img {
     animation: mobile-hero-darkroom 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -653,31 +637,6 @@ onUnmounted(() => {
   }
 }
 
-.full-screen-banner[data-intro-stage='entering'][data-intro-variant='choreo'] {
-  .swiper-slide-active .full-screen-banner-img {
-    animation: mobile-hero-choreo 500ms var(--ease-out) both;
-  }
-
-  .swiper-slide-active .info-tag {
-    animation: mobile-hero-caption 380ms var(--ease-out) 120ms both;
-  }
-
-  .autoplay-progress {
-    animation: mobile-hero-fade 240ms var(--ease-out) 200ms both;
-  }
-}
-
-@keyframes mobile-hero-curtain {
-  from {
-    opacity: 0;
-    transform: scale(1.07);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes mobile-hero-darkroom {
   from {
     opacity: 0;
@@ -688,17 +647,6 @@ onUnmounted(() => {
     opacity: 1;
     transform: scale(1);
     filter: blur(0) brightness(1) saturate(1);
-  }
-}
-
-@keyframes mobile-hero-choreo {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.965);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
