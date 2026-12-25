@@ -1,10 +1,6 @@
 <template>
   <section
     class="full-screen-banner kinetic-banner"
-    :class="{
-      'is-sweeping': isIntroSweeping,
-      'is-sweep-finale': isSweepFinale,
-    }"
     :data-intro-stage="homeIntroStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
@@ -21,25 +17,12 @@
         @pointercancel="resetSwipePointer"
         @click="handleMainPrintClick"
       >
-        <!-- Preload all featured posters behind the darkroom veil so the intro sweep has zero blank frames -->
-        <div class="preload-bin" aria-hidden="true">
-          <img
-            v-for="album in targetAlbums"
-            :key="`preload-${album.id}`"
-            class="sdr-limit"
-            :src="getBannerPosterSrc(album)"
-            alt=""
-            decoding="async"
-          />
-        </div>
-
         <div class="kinetic-photo-layer">
           <img
             v-if="outgoingAlbum"
             :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
             class="kinetic-photo is-outgoing sdr-limit"
             :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
-            :style="wipeDurationStyle"
             :src="getBannerPosterSrc(outgoingAlbum)"
             alt=""
           />
@@ -53,7 +36,6 @@
                   hiddenSourceKey === `banner:${activeAlbum.id}`,
               },
             ]"
-            :style="wipeDurationStyle"
             :data-album-banner-id="activeAlbum.id"
             :src="getBannerPosterSrc(activeAlbum)"
             :alt="formatLocation(activeAlbum)"
@@ -83,15 +65,20 @@
 
         <div class="kinetic-bottom-scrim" aria-hidden="true" />
         <div
-          v-show="!isIntroSweeping || isSweepFinale"
-          :key="`kinetic-cap-${activeAlbum.id}-${captionSeq}`"
+          :key="`kinetic-cap-${activeAlbum.id}-${transitionSeq}`"
           class="kinetic-caption"
-          :class="{ 'is-switched': captionSeq > 0 }"
+          :class="{ 'is-switched': transitionSeq > 0 }"
           aria-hidden="true"
         >
           <div class="kinetic-title">{{ formatLocation(activeAlbum) }}</div>
           <div class="kinetic-meta">{{ formatDate(activeAlbum) }}</div>
         </div>
+
+        <!-- Compositor-only mechanical shutter blades; unmounted once intro finishes -->
+        <template v-if="homeIntroStage !== 'done'">
+          <div class="shutter-blade shutter-blade--top" aria-hidden="true" />
+          <div class="shutter-blade shutter-blade--bottom" aria-hidden="true" />
+        </template>
       </div>
     </div>
   </section>
@@ -106,9 +93,8 @@ import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
-import { buildIntroSweepSchedule } from '@/utils/mobile-banner';
 
-const MANUAL_WIPE_MS = 680;
+const MANUAL_WIPE_MS = 560;
 const AUTOPLAY_INTERVAL_MS = 8000;
 
 const albumStore = useAlbumStore();
@@ -122,18 +108,10 @@ const activeIndex = ref(0);
 const outgoingIndex = ref<number | null>(null);
 const slideDirection = ref<1 | -1>(1);
 const transitionSeq = ref(0);
-const captionSeq = ref(0);
-const activeWipeMs = ref(MANUAL_WIPE_MS);
-const activeWipeClass = ref<
-  '' | 'is-wiping-next' | 'is-wiping-prev' | 'is-wiping-finale'
->('');
-const isIntroSweeping = ref(false);
-const isSweepFinale = ref(false);
+const activeWipeClass = ref<'' | 'is-wiping-next' | 'is-wiping-prev'>('');
 
 let outgoingTimer: ReturnType<typeof setTimeout> | null = null;
 let autoplayTimer: ReturnType<typeof setTimeout> | null = null;
-let sweepTimers: ReturnType<typeof setTimeout>[] = [];
-let hasPlayedIntroSweep = false;
 
 const activeAlbum = computed(
   () => targetAlbums.value[activeIndex.value] ?? targetAlbums.value[0] ?? null
@@ -144,10 +122,6 @@ const outgoingAlbum = computed(() =>
     ? targetAlbums.value[outgoingIndex.value] ?? null
     : null
 );
-
-const wipeDurationStyle = computed(() => ({
-  '--wipe-duration': `${activeWipeMs.value}ms`,
-}));
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -167,23 +141,11 @@ const clearAutoplayTimer = () => {
   }
 };
 
-const clearSweepTimers = () => {
-  sweepTimers.forEach((timer) => clearTimeout(timer));
-  sweepTimers = [];
-};
-
-const stopIntroSweep = () => {
-  clearSweepTimers();
-  isIntroSweeping.value = false;
-  isSweepFinale.value = false;
-};
-
 const scheduleAutoplay = () => {
   clearAutoplayTimer();
   if (
     prefersReducedMotion() ||
     isAnyModalOpen.value ||
-    isIntroSweeping.value ||
     homeIntroStage.value !== 'done' ||
     targetAlbums.value.length <= 1
   ) {
@@ -195,116 +157,25 @@ const scheduleAutoplay = () => {
   }, AUTOPLAY_INTERVAL_MS);
 };
 
-const transitionToIndex = (
-  nextIdx: number,
-  direction: 1 | -1,
-  wipeMs: number,
-  updateCaption: boolean,
-  isFinale = false
-) => {
-  clearOutgoingTimer();
-  outgoingIndex.value = activeIndex.value;
-  slideDirection.value = direction;
-  activeWipeMs.value = wipeMs;
-  activeWipeClass.value = isFinale
-    ? 'is-wiping-finale'
-    : direction > 0
-      ? 'is-wiping-next'
-      : 'is-wiping-prev';
-  activeIndex.value = nextIdx;
-  transitionSeq.value += 1;
-  if (updateCaption) {
-    captionSeq.value += 1;
-  }
-
-  outgoingTimer = setTimeout(() => {
-    outgoingIndex.value = null;
-    activeWipeClass.value = '';
-    outgoingTimer = null;
-  }, wipeMs + 40);
-};
-
-const startIntroSweep = () => {
-  if (hasPlayedIntroSweep || prefersReducedMotion()) {
-    return;
-  }
-  const schedule = buildIntroSweepSchedule(targetAlbums.value.length);
-  if (schedule.length === 0) {
-    return;
-  }
-
-  hasPlayedIntroSweep = true;
-  clearSweepTimers();
-  clearAutoplayTimer();
-  isIntroSweeping.value = true;
-  isSweepFinale.value = false;
-
-  // Start immediately on step 0 (album index 1) as the darkroom unveils
-  activeIndex.value = schedule[0].albumIndex;
-  outgoingIndex.value = null;
-
-  schedule.slice(1).forEach((step) => {
-    const timer = setTimeout(() => {
-      if (step.isFinale) {
-        isSweepFinale.value = true;
-      }
-      transitionToIndex(
-        step.albumIndex,
-        1,
-        step.wipeMs,
-        step.isFinale,
-        step.isFinale
-      );
-
-      if (step.isFinale) {
-        const settleTimer = setTimeout(() => {
-          isIntroSweeping.value = false;
-          isSweepFinale.value = false;
-          activeWipeMs.value = MANUAL_WIPE_MS;
-          scheduleAutoplay();
-        }, step.wipeMs + 40);
-        sweepTimers.push(settleTimer);
-      }
-    }, step.atMs);
-    sweepTimers.push(timer);
-  });
-};
-
-// Trigger reel sweep once data is ready and darkroom opens
 watch(
-  [homeIntroStage, () => targetAlbums.value.length],
-  ([stage, len]) => {
-    if (stage === 'entering' && len > 1 && !hasPlayedIntroSweep) {
-      startIntroSweep();
-    } else if (stage === 'done' && !isIntroSweeping.value) {
+  [homeIntroStage, isAnyModalOpen, () => targetAlbums.value.length],
+  ([stage, open, len]) => {
+    if (len > 0 && activeIndex.value >= len) {
+      activeIndex.value = 0;
+      outgoingIndex.value = null;
+    }
+    if (stage === 'done' && !open) {
       scheduleAutoplay();
+    } else {
+      clearAutoplayTimer();
     }
   },
   { immediate: true }
 );
 
-watch(isAnyModalOpen, (open) => {
-  if (open) {
-    clearAutoplayTimer();
-  } else {
-    scheduleAutoplay();
-  }
-});
-
-watch(
-  () => targetAlbums.value.length,
-  (len) => {
-    if (len > 0 && activeIndex.value >= len) {
-      activeIndex.value = 0;
-      outgoingIndex.value = null;
-    }
-  }
-);
-
 onBeforeUnmount(() => {
   clearOutgoingTimer();
   clearAutoplayTimer();
-  clearSweepTimers();
 });
 
 const getBannerPosterSrc = (album: AlbumMeta) =>
@@ -322,19 +193,27 @@ const stepSlide = (delta: 1 | -1) => {
   if (total <= 1) {
     return;
   }
-  if (isIntroSweeping.value) {
-    stopIntroSweep();
-  }
   if (homeIntroStage.value !== 'done') {
     appStore.completeIntroEntrance();
   }
 
-  const nextIdx = (activeIndex.value + delta + total) % total;
-  transitionToIndex(nextIdx, delta, MANUAL_WIPE_MS, true);
+  clearOutgoingTimer();
+  outgoingIndex.value = activeIndex.value;
+  slideDirection.value = delta;
+  activeWipeClass.value = delta > 0 ? 'is-wiping-next' : 'is-wiping-prev';
+  activeIndex.value = (activeIndex.value + delta + total) % total;
+  transitionSeq.value += 1;
+
+  outgoingTimer = setTimeout(() => {
+    outgoingIndex.value = null;
+    activeWipeClass.value = '';
+    outgoingTimer = null;
+  }, MANUAL_WIPE_MS + 40);
+
   scheduleAutoplay();
 };
 
-// Axis-locked horizontal swipe on kinetic cover
+// Axis-locked horizontal swipe on cover
 let pointerId: number | null = null;
 let startX = 0;
 let startY = 0;
@@ -373,9 +252,6 @@ const handleMainPrintClick = (event: Event) => {
     suppressNextClick = false;
     return;
   }
-  if (isIntroSweeping.value) {
-    stopIntroSweep();
-  }
   if (!activeAlbum.value) {
     return;
   }
@@ -401,15 +277,6 @@ const handleMainPrintClick = (event: Event) => {
   box-sizing: border-box;
 }
 
-.preload-bin {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .kinetic-wrapper {
   position: relative;
   width: 100%;
@@ -423,7 +290,7 @@ const handleMainPrintClick = (event: Event) => {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #1a1815;
+  background: #171614;
   cursor: pointer;
   touch-action: pan-y;
 }
@@ -451,23 +318,19 @@ const handleMainPrintClick = (event: Event) => {
   }
 
   &.is-outgoing.dir-next {
-    animation: photo-outgoing-next var(--wipe-duration, 680ms) @glide-ease both;
+    animation: photo-outgoing-next 560ms @glide-ease both;
   }
 
   &.is-outgoing.dir-prev {
-    animation: photo-outgoing-prev var(--wipe-duration, 680ms) @glide-ease both;
+    animation: photo-outgoing-prev 560ms @glide-ease both;
   }
 
   &.is-wiping-next {
-    animation: photo-wipe-next var(--wipe-duration, 680ms) @glide-ease both;
+    animation: photo-wipe-next 560ms @glide-ease both;
   }
 
   &.is-wiping-prev {
-    animation: photo-wipe-prev var(--wipe-duration, 680ms) @glide-ease both;
-  }
-
-  &.is-wiping-finale {
-    animation: photo-wipe-finale var(--wipe-duration, 640ms) @glide-ease both;
+    animation: photo-wipe-prev 560ms @glide-ease both;
   }
 
   &.is-hero-hidden {
@@ -478,57 +341,44 @@ const handleMainPrintClick = (event: Event) => {
 @keyframes photo-wipe-next {
   from {
     clip-path: inset(0 0 0 100%);
-    transform: scale(1.06) translateX(14px);
+    transform: translate3d(14px, 0, 0) scale(1.045);
   }
   to {
     clip-path: inset(0 0 0 0);
-    transform: scale(1) translateX(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes photo-wipe-prev {
   from {
     clip-path: inset(0 100% 0 0);
-    transform: scale(1.06) translateX(-14px);
+    transform: translate3d(-14px, 0, 0) scale(1.045);
   }
   to {
     clip-path: inset(0 0 0 0);
-    transform: scale(1) translateX(0);
-  }
-}
-
-@keyframes photo-wipe-finale {
-  from {
-    clip-path: inset(0 0 0 100%);
-    transform: scale(1.08) translateX(18px);
-    filter: blur(4px) brightness(0.84) saturate(0.75);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    transform: scale(1) translateX(0);
-    filter: blur(0) brightness(1) saturate(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes photo-outgoing-next {
   from {
-    transform: translateX(0);
-    filter: brightness(1);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-16px);
-    filter: brightness(0.84);
+    opacity: 0.72;
+    transform: translate3d(-14px, 0, 0);
   }
 }
 
 @keyframes photo-outgoing-prev {
   from {
-    transform: translateX(0);
-    filter: brightness(1);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(16px);
-    filter: brightness(0.84);
+    opacity: 0.72;
+    transform: translate3d(14px, 0, 0);
   }
 }
 
@@ -653,87 +503,113 @@ const handleMainPrintClick = (event: Event) => {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
 }
 
-@keyframes kinetic-caption-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* =========================================================
+ * Camera Shutter Split Entrance (100% GPU compositor-only)
+ * ========================================================= */
+.shutter-blade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  z-index: 5;
+  background: #171614;
+  pointer-events: none;
+  will-change: transform;
 }
 
-/* =========================================================
- * Darkroom Aperture Entrance
- * ========================================================= */
+.shutter-blade--top {
+  top: 0;
+  border-bottom: 1px solid rgba(247, 245, 240, 0.14);
+}
+
+.shutter-blade--bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(247, 245, 240, 0.14);
+}
+
 .kinetic-banner[data-intro-stage='loading'] {
-  .kinetic-photo,
   .kinetic-masthead,
   .kinetic-caption {
     opacity: 0;
   }
 }
 
-.kinetic-banner[data-intro-stage='entering']:not(.is-sweeping) {
+.kinetic-banner[data-intro-stage='entering'] {
+  .shutter-blade--top {
+    animation: shutter-open-top 440ms @glide-ease both;
+  }
+
+  .shutter-blade--bottom {
+    animation: shutter-open-bottom 440ms @glide-ease both;
+  }
+
   .kinetic-photo.is-active {
-    animation: kinetic-darkroom-photo 840ms @glide-ease both;
+    animation: shutter-photo-settle 560ms @glide-ease both;
+  }
+
+  .kinetic-masthead {
+    animation: kinetic-masthead-in 300ms var(--ease-out) 140ms both;
   }
 
   .kinetic-caption {
-    animation: kinetic-caption-rise 480ms @glide-ease 220ms both;
+    animation: kinetic-caption-rise 360ms @glide-ease 180ms both;
   }
 }
 
-.kinetic-banner[data-intro-stage='entering'] {
-  .kinetic-masthead {
-    animation: kinetic-masthead-in 280ms var(--ease-out) 60ms both;
+@keyframes shutter-open-top {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -102%, 0);
   }
 }
 
-.kinetic-banner.is-sweeping
-  .kinetic-photo.is-active:not(.is-wiping-next):not(.is-wiping-prev):not(.is-wiping-finale) {
-  animation: kinetic-sweep-open 180ms @glide-ease both;
+@keyframes shutter-open-bottom {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 102%, 0);
+  }
 }
 
-@keyframes kinetic-darkroom-photo {
+@keyframes shutter-photo-settle {
+  from {
+    transform: scale(1.055);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes kinetic-caption-rise {
   from {
     opacity: 0;
-    transform: scale(1.09);
-    filter: blur(9px) brightness(0.68) saturate(0.46);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0) brightness(1) saturate(1);
-  }
-}
-
-@keyframes kinetic-sweep-open {
-  from {
-    opacity: 0;
-    transform: scale(1.07);
-    filter: blur(6px) brightness(0.74) saturate(0.6);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0) brightness(1) saturate(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes kinetic-masthead-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translate3d(0, -6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .shutter-blade {
+    display: none;
+  }
+
   .kinetic-banner {
     .kinetic-photo,
     .kinetic-masthead,

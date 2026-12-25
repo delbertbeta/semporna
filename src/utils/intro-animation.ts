@@ -9,7 +9,7 @@ export const INTRO_TIMING = {
   exitDurationMs: 480,
   mobileExitDurationMs: 260,
   stageDurationMs: 1250,
-  mobileStageDurationMs: 800,
+  mobileStageDurationMs: 620,
   deepLinkTimeoutMs: 4000,
 } as const;
 
