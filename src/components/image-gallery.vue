@@ -4,8 +4,8 @@
     :class="{ 'scroll-locked': !isMobile && isAnyModalOpen }"
     @scroll="handleScroll"
   >
-    <mobile-banner-brand v-if="isMobile" />
-    <full-screen-banner v-if="isMobile" />
+    <mobile-banner-brand v-if="isMobile" :variant="mobileBannerVariant" />
+    <full-screen-banner v-if="isMobile" :variant="mobileBannerVariant" />
     <desktop-banner v-else />
     <mobile-month-tabs v-if="isMobile" />
     <image-list />
@@ -26,13 +26,30 @@ import { useScrollOffset } from '@/composables/useScrollOffset';
 import MobileMonthTabs from './mobile-month-tabs.vue';
 import { useThemeColor } from '@/composables/useThemeColor';
 import { HOME_THEME_COLOR } from '@/utils/browser-theme';
+import {
+  DEFAULT_MOBILE_BANNER_VARIANT,
+  parseMobileBannerVariant,
+  usesPaperMobileHeader,
+} from '@/utils/mobile-banner';
 
 const store = useAlbumStore();
 const appStore = useAppStore();
 const { isAnyModalOpen } = storeToRefs(appStore);
 const { isMobile, scrollOffset } = useScrollOffset();
 
-useThemeColor(computed(() => (isMobile.value ? '' : HOME_THEME_COLOR)));
+const mobileBannerVariant = computed(() =>
+  typeof window !== 'undefined'
+    ? parseMobileBannerVariant(window.location.search)
+    : DEFAULT_MOBILE_BANNER_VARIANT
+);
+
+useThemeColor(
+  computed(() =>
+    isMobile.value && !usesPaperMobileHeader(mobileBannerVariant.value)
+      ? ''
+      : HOME_THEME_COLOR
+  )
+);
 
 const handleScroll = throttle(() => {
   const imageItems = document.querySelectorAll(
