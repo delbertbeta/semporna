@@ -1,14 +1,17 @@
-export type MobileBannerVariant = 'accordion' | 'loupe';
+export type MobileBannerVariant = 'cereal' | 'diptych' | 'kinetic';
 
-export const DEFAULT_MOBILE_BANNER_VARIANT: MobileBannerVariant = 'accordion';
+export const DEFAULT_MOBILE_BANNER_VARIANT: MobileBannerVariant = 'cereal';
 
 const MOBILE_BANNER_ALIASES: Record<string, MobileBannerVariant> = {
-  accordion: 'accordion',
-  '2': 'accordion',
-  a: 'accordion',
-  loupe: 'loupe',
-  '3': 'loupe',
-  b: 'loupe',
+  cereal: 'cereal',
+  '1': 'cereal',
+  a: 'cereal',
+  diptych: 'diptych',
+  '2': 'diptych',
+  b: 'diptych',
+  kinetic: 'kinetic',
+  '3': 'kinetic',
+  c: 'kinetic',
 };
 
 export const parseMobileBannerVariant = (
@@ -35,16 +38,16 @@ export const parseMobileBannerVariant = (
   return MOBILE_BANNER_ALIASES[raw] ?? DEFAULT_MOBILE_BANNER_VARIANT;
 };
 
-export const resolveScrubFrameIndex = (
-  clientX: number,
-  rectLeft: number,
-  rectWidth: number,
-  count: number
+export const usesPaperMobileHeader = (
+  variant: MobileBannerVariant
+): boolean => variant !== 'kinetic';
+
+export const computeScrollProgress = (
+  scrollY: number,
+  distance = 260
 ): number => {
-  if (count <= 1 || rectWidth <= 0) {
+  if (!Number.isFinite(scrollY) || scrollY <= 0 || distance <= 0) {
     return 0;
   }
-  const ratio = (clientX - rectLeft) / rectWidth;
-  const clamped = Math.min(Math.max(ratio, 0), 0.999999);
-  return Math.floor(clamped * count);
+  return Math.min(scrollY / distance, 1);
 };

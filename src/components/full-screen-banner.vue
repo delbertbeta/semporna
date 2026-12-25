@@ -1,187 +1,298 @@
 <template>
   <section
     v-if="targetAlbums.length && activeAlbum"
-    class="full-screen-banner mobile-banner"
-    :class="`mobile-banner--${variant}`"
+    class="full-screen-banner editorial-banner"
+    :class="`editorial-banner--${variant}`"
     :data-intro-stage="introStage"
     aria-roledescription="carousel"
     aria-label="精选相册"
   >
-    <!-- Variant A: Vertical Accordion Curtain -->
-    <template v-if="variant === 'accordion'">
-      <div ref="accordionTrackRef" class="m-accordion-track">
+    <!-- =====================================================
+         Variant A: Cereal Asymmetric Bleed Cover
+         ===================================================== -->
+    <template v-if="variant === 'cereal'">
+      <header class="paper-masthead">
+        <div class="masthead-brand">
+          <img
+            class="masthead-logo"
+            src="../assets/img/logo.png"
+            alt="Delbert & Shyrii"
+          />
+          <span class="masthead-name">DELBERT &amp; SHYRII</span>
+        </div>
+        <button
+          v-if="targetAlbums.length > 1"
+          type="button"
+          class="masthead-issue"
+          aria-label="切换下一期精选"
+          @click="stepSlide(1)"
+        >
+          {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
+        </button>
+      </header>
+
+      <div class="cereal-stage">
+        <div class="cereal-gutter-date" aria-hidden="true">
+          {{ formatVerticalDate(activeAlbum) }}
+        </div>
+
         <div
-          v-for="(album, idx) in targetAlbums"
-          :key="album.id"
-          class="m-accordion-panel"
-          :class="{
-            'is-open': idx === activeIndex,
-            'is-slim': idx !== activeIndex,
-          }"
-          :style="getPanelIntroStyle(idx)"
+          class="cereal-frame"
           role="button"
           tabindex="0"
-          :aria-expanded="idx === activeIndex"
-          :aria-label="
-            idx === activeIndex
-              ? `打开 ${formatLocation(album)}`
-              : `展开 ${formatLocation(album)}`
-          "
-          @click="handleAccordionClick(album, idx, $event)"
+          :aria-label="`打开 ${formatLocation(activeAlbum)}`"
+          @pointerdown="handleSwipePointerDown"
+          @pointerup="handleSwipePointerUp"
+          @pointercancel="resetSwipePointer"
+          @click="handleMainPrintClick"
         >
-          <img
-            class="m-accordion-photo sdr-limit"
-            :class="{
-              'is-hero-hidden':
-                idx === activeIndex && hiddenSourceKey === `banner:${album.id}`,
-            }"
-            :style="accordionPhotoStyle"
-            :data-album-banner-id="album.id"
-            :src="getBannerPosterSrc(album)"
-            :alt="formatLocation(album)"
-          />
-
-          <!-- Collapsed slim strip overlay -->
-          <div class="m-slim-scrim" aria-hidden="true" />
-          <div class="m-slim-row" aria-hidden="true">
-            <span class="m-slim-index">{{ formatIndex(idx) }}</span>
-            <span class="m-slim-title">{{ formatLocation(album) }}</span>
-            <span class="m-slim-date">{{ formatDate(album) }}</span>
+          <div class="editorial-parallax-layer" :style="subtleParallaxStyle">
+            <img
+              v-if="outgoingAlbum"
+              :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
+              class="editorial-photo is-outgoing sdr-limit"
+              :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
+              :src="getBannerPosterSrc(outgoingAlbum)"
+              alt=""
+            />
+            <img
+              :key="`in-${activeAlbum.id}-${transitionSeq}`"
+              class="editorial-photo is-active sdr-limit"
+              :class="[
+                transitionSeq > 0
+                  ? slideDirection > 0
+                    ? 'is-wiping-next'
+                    : 'is-wiping-prev'
+                  : '',
+                {
+                  'is-hero-hidden':
+                    hiddenSourceKey === `banner:${activeAlbum.id}`,
+                },
+              ]"
+              :data-album-banner-id="activeAlbum.id"
+              :src="getBannerPosterSrc(activeAlbum)"
+              :alt="formatLocation(activeAlbum)"
+            />
           </div>
+        </div>
 
-          <!-- Open panel bottom caption -->
-          <div class="m-open-scrim" aria-hidden="true" />
-          <div class="m-open-caption" aria-hidden="true">
-            <div class="m-open-title">{{ formatLocation(album) }}</div>
-            <div class="m-open-meta">{{ formatDate(album) }}</div>
-          </div>
+        <div
+          :key="`cereal-title-${activeAlbum.id}-${transitionSeq}`"
+          class="cereal-notch"
+          :class="{ 'is-switched': transitionSeq > 0 }"
+          @click="handleMainPrintClick"
+        >
+          <div class="cereal-title">{{ formatLocation(activeAlbum) }}</div>
+          <div class="cereal-meta">{{ formatDate(activeAlbum) }}</div>
         </div>
       </div>
 
-      <div
-        v-if="targetAlbums.length > 1"
-        class="accordion-dots"
-        role="tablist"
-        aria-label="切换精选"
-      >
+      <div v-if="targetAlbums.length > 1" class="cereal-footer">
+        <div class="hairline-track">
+          <span
+            :key="progressKey"
+            class="hairline-fill"
+            :class="{ paused: isAutoplayPaused }"
+            @animationend="handleAutoplayAdvance"
+          />
+        </div>
         <button
-          v-for="(album, idx) in targetAlbums"
-          :key="album.id"
           type="button"
-          role="tab"
-          class="dot-btn"
-          :class="{ active: idx === activeIndex }"
-          :aria-selected="idx === activeIndex"
-          :aria-label="formatLocation(album)"
-          @click="selectSlide(idx)"
+          class="editorial-next-btn"
+          @click="stepSlide(1)"
         >
-          <span class="dot-track">
-            <span
-              v-if="idx === activeIndex"
-              :key="progressKey"
-              class="dot-fill"
-              :class="{ paused: isAutoplayPaused }"
-              @animationend="handleAutoplayAdvance"
-            />
-          </span>
+          NEXT →
         </button>
       </div>
     </template>
 
-    <!-- Variant B: Cotton-Paper Loupe Stage + 35mm Contact Strip -->
-    <template v-else>
-      <div
-        class="loupe-stage"
-        :class="{ 'is-scrubbing': isScrubbing }"
-        role="button"
-        tabindex="0"
-        :aria-label="`打开 ${formatLocation(activeAlbum)}`"
-        @pointerdown="handleStagePointerDown"
-        @pointerup="handleStagePointerUp"
-        @pointercancel="resetStagePointer"
-        @click="handleLoupeStageClick"
-      >
-        <img
-          v-for="(album, idx) in targetAlbums"
-          :key="album.id"
-          class="loupe-photo sdr-limit"
-          :class="{
-            'is-active': idx === activeIndex,
-            'is-hero-hidden':
-              idx === activeIndex && hiddenSourceKey === `banner:${album.id}`,
-          }"
-          :data-album-banner-id="album.id"
-          :src="getBannerPosterSrc(album)"
-          :alt="formatLocation(album)"
-        />
+    <!-- =====================================================
+         Variant B: Asymmetric Magazine Diptych Spread
+         ===================================================== -->
+    <template v-else-if="variant === 'diptych'">
+      <header class="paper-masthead">
+        <div class="masthead-brand">
+          <img
+            class="masthead-logo"
+            src="../assets/img/logo.png"
+            alt="Delbert & Shyrii"
+          />
+          <span class="masthead-name">DELBERT &amp; SHYRII</span>
+        </div>
+        <button
+          v-if="targetAlbums.length > 1"
+          type="button"
+          class="masthead-issue"
+          aria-label="切换下一期精选"
+          @click="stepSlide(1)"
+        >
+          {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
+        </button>
+      </header>
 
-        <!-- Minimal darkroom viewfinder hairlines -->
-        <div class="loupe-reticle" aria-hidden="true">
-          <span class="reticle-corner reticle-corner--tl" />
-          <span class="reticle-corner reticle-corner--tr" />
-          <span class="reticle-corner reticle-corner--bl" />
-          <span class="reticle-corner reticle-corner--br" />
+      <div class="diptych-canvas">
+        <div
+          class="diptych-main"
+          role="button"
+          tabindex="0"
+          :aria-label="`打开 ${formatLocation(activeAlbum)}`"
+          @pointerdown="handleSwipePointerDown"
+          @pointerup="handleSwipePointerUp"
+          @pointercancel="resetSwipePointer"
+          @click="handleMainPrintClick"
+        >
+          <div class="editorial-parallax-layer" :style="subtleParallaxStyle">
+            <img
+              v-if="outgoingAlbum"
+              :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
+              class="editorial-photo is-outgoing sdr-limit"
+              :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
+              :src="getBannerPosterSrc(outgoingAlbum)"
+              alt=""
+            />
+            <img
+              :key="`in-${activeAlbum.id}-${transitionSeq}`"
+              class="editorial-photo is-active sdr-limit"
+              :class="[
+                transitionSeq > 0
+                  ? slideDirection > 0
+                    ? 'is-wiping-next'
+                    : 'is-wiping-prev'
+                  : '',
+                {
+                  'is-hero-hidden':
+                    hiddenSourceKey === `banner:${activeAlbum.id}`,
+                },
+              ]"
+              :data-album-banner-id="activeAlbum.id"
+              :src="getBannerPosterSrc(activeAlbum)"
+              :alt="formatLocation(activeAlbum)"
+            />
+          </div>
         </div>
 
-        <div class="loupe-scrim" aria-hidden="true" />
+        <button
+          v-if="nextAlbum"
+          type="button"
+          class="diptych-inset"
+          :aria-label="`切换至 ${formatLocation(nextAlbum)}`"
+          @click="stepSlide(1)"
+        >
+          <img
+            :key="`inset-${nextAlbum.id}`"
+            class="diptych-inset-photo sdr-limit"
+            :src="getThumbPosterSrc(nextAlbum)"
+            :alt="formatLocation(nextAlbum)"
+          />
+          <span class="diptych-inset-index" aria-hidden="true">
+            {{ formatIndex(nextIndex) }}
+          </span>
+        </button>
 
-        <div class="loupe-caption" aria-hidden="true">
-          <div class="loupe-caption-left">
-            <div class="loupe-title">{{ formatLocation(activeAlbum) }}</div>
-            <div class="loupe-meta">{{ formatDate(activeAlbum) }}</div>
-          </div>
-          <div class="loupe-counter">
-            {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
+        <div
+          :key="`diptych-col-${activeAlbum.id}-${transitionSeq}`"
+          class="diptych-colophon"
+          :class="{ 'is-switched': transitionSeq > 0 }"
+          @click="handleMainPrintClick"
+        >
+          <div class="diptych-title">{{ formatLocation(activeAlbum) }}</div>
+          <div class="diptych-meta">{{ formatDate(activeAlbum) }}</div>
+          <div v-if="targetAlbums.length > 1" class="diptych-hairline">
+            <span
+              :key="progressKey"
+              class="hairline-fill"
+              :class="{ paused: isAutoplayPaused }"
+              @animationend="handleAutoplayAdvance"
+            />
           </div>
         </div>
       </div>
+    </template>
 
-      <div v-if="targetAlbums.length > 1" class="loupe-strip-tray">
+    <!-- =====================================================
+         Variant C: Full-Bleed Kinetic Cover (Scroll-to-Paper)
+         ===================================================== -->
+    <template v-else>
+      <div class="kinetic-wrapper">
         <div
-          ref="stripGridRef"
-          class="loupe-strip-grid"
-          :style="{
-            '--frame-count': targetAlbums.length,
-            '--active-idx': activeIndex,
-          }"
-          role="tablist"
-          aria-label="擦滑切换胶片帧"
-          @pointerdown="handleStripPointerDown"
-          @pointermove="handleStripPointerMove"
-          @pointerup="handleStripPointerEnd"
-          @pointercancel="handleStripPointerEnd"
+          class="kinetic-frame"
+          :style="kineticFrameStyle"
+          role="button"
+          tabindex="0"
+          :aria-label="`打开 ${formatLocation(activeAlbum)}`"
+          @pointerdown="handleSwipePointerDown"
+          @pointerup="handleSwipePointerUp"
+          @pointercancel="resetSwipePointer"
+          @click="handleMainPrintClick"
         >
-          <button
-            v-for="(album, idx) in targetAlbums"
-            :key="album.id"
-            type="button"
-            role="tab"
-            class="strip-frame"
-            :class="{ 'is-active': idx === activeIndex }"
-            :aria-selected="idx === activeIndex"
-            :aria-label="formatLocation(album)"
-            @click="selectSlide(idx)"
-          >
+          <div class="editorial-parallax-layer" :style="kineticPhotoStyle">
             <img
-              class="strip-thumb sdr-limit"
-              :src="getThumbPosterSrc(album)"
+              v-if="outgoingAlbum"
+              :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
+              class="editorial-photo is-outgoing sdr-limit"
+              :class="slideDirection > 0 ? 'dir-next' : 'dir-prev'"
+              :src="getBannerPosterSrc(outgoingAlbum)"
               alt=""
-              draggable="false"
             />
-            <span class="strip-frame-num" aria-hidden="true">
-              {{ formatIndex(idx) }}
-            </span>
-          </button>
+            <img
+              :key="`in-${activeAlbum.id}-${transitionSeq}`"
+              class="editorial-photo is-active sdr-limit"
+              :class="[
+                transitionSeq > 0
+                  ? slideDirection > 0
+                    ? 'is-wiping-next'
+                    : 'is-wiping-prev'
+                  : '',
+                {
+                  'is-hero-hidden':
+                    hiddenSourceKey === `banner:${activeAlbum.id}`,
+                },
+              ]"
+              :data-album-banner-id="activeAlbum.id"
+              :src="getBannerPosterSrc(activeAlbum)"
+              :alt="formatLocation(activeAlbum)"
+            />
+          </div>
 
-          <div class="loupe-ring" aria-hidden="true">
-            <span class="loupe-ring-progress">
-              <span
-                :key="progressKey"
-                class="loupe-ring-fill"
-                :class="{ paused: isAutoplayPaused }"
-                @animationend="handleAutoplayAdvance"
+          <div class="kinetic-top-scrim" aria-hidden="true" />
+          <div v-show="!isAnyModalOpen" class="kinetic-masthead">
+            <div class="masthead-brand">
+              <img
+                class="masthead-logo is-light"
+                src="../assets/img/logo.png"
+                alt="Delbert & Shyrii"
               />
-            </span>
+              <span class="masthead-name is-light">DELBERT &amp; SHYRII</span>
+            </div>
+            <button
+              v-if="targetAlbums.length > 1"
+              type="button"
+              class="masthead-issue is-light"
+              aria-label="切换下一期精选"
+              @click.stop="stepSlide(1)"
+            >
+              {{ formatIndex(activeIndex) }} / {{ formatIndex(targetAlbums.length - 1) }}
+            </button>
+          </div>
+
+          <div class="kinetic-bottom-scrim" aria-hidden="true" />
+          <div
+            :key="`kinetic-cap-${activeAlbum.id}-${transitionSeq}`"
+            class="kinetic-caption"
+            :class="{ 'is-switched': transitionSeq > 0 }"
+            aria-hidden="true"
+          >
+            <div class="kinetic-title">{{ formatLocation(activeAlbum) }}</div>
+            <div class="kinetic-meta">{{ formatDate(activeAlbum) }}</div>
+          </div>
+
+          <div v-if="targetAlbums.length > 1" class="kinetic-hairline">
+            <span
+              :key="progressKey"
+              class="hairline-fill is-light"
+              :class="{ paused: isAutoplayPaused }"
+              @animationend="handleAutoplayAdvance"
+            />
           </div>
         </div>
       </div>
@@ -198,15 +309,13 @@ import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
-import { getBannerPanelIntroDelayMs } from '@/utils/intro-animation';
 import {
   DEFAULT_MOBILE_BANNER_VARIANT,
   MobileBannerVariant,
-  resolveScrubFrameIndex,
+  computeScrollProgress,
 } from '@/utils/mobile-banner';
 
-const SLIM_HEIGHT = 38;
-const TRACK_GAP = 8;
+const WIPE_DURATION_MS = 700;
 
 const props = withDefaults(
   defineProps<{
@@ -224,80 +333,53 @@ const { isAnyModalOpen, hiddenSourceKey, introStage } = storeToRefs(appStore);
 
 const targetAlbums = computed(() => albums.value.slice(0, 5));
 const activeIndex = ref(0);
+const outgoingIndex = ref<number | null>(null);
+const slideDirection = ref<1 | -1>(1);
+const transitionSeq = ref(0);
 const progressKey = ref(0);
-const isScrubbing = ref(false);
+let outgoingTimer: ReturnType<typeof setTimeout> | null = null;
 
 const activeAlbum = computed(
   () => targetAlbums.value[activeIndex.value] ?? targetAlbums.value[0] ?? null
 );
 
+const outgoingAlbum = computed(() =>
+  outgoingIndex.value !== null
+    ? targetAlbums.value[outgoingIndex.value] ?? null
+    : null
+);
+
+const nextIndex = computed(() => {
+  const len = targetAlbums.value.length;
+  return len > 1 ? (activeIndex.value + 1) % len : 0;
+});
+
+const nextAlbum = computed(() =>
+  targetAlbums.value.length > 1
+    ? targetAlbums.value[nextIndex.value] ?? null
+    : null
+);
+
 const isAutoplayPaused = computed(
   () =>
-    isScrubbing.value ||
     isAnyModalOpen.value ||
     introStage.value !== 'done' ||
     targetAlbums.value.length <= 1
 );
 
-// Vertical accordion measurement for curtain reveal (zero image zoom)
-const accordionTrackRef = ref<HTMLDivElement | null>(null);
-const trackWidth = ref(0);
-const trackHeight = ref(0);
-let resizeObserver: ResizeObserver | null = null;
-
-const openPanelHeight = computed(() => {
-  const count = targetAlbums.value.length;
-  if (!trackHeight.value || count === 0) {
-    return 0;
-  }
-  const collapsedTotal = Math.max(0, count - 1) * (SLIM_HEIGHT + TRACK_GAP);
-  return Math.max(220, Math.round(trackHeight.value - collapsedTotal));
-});
-
-const accordionPhotoStyle = computed(() => {
-  if (!trackWidth.value || !openPanelHeight.value) {
-    return undefined;
-  }
-  return {
-    width: `${trackWidth.value}px`,
-    height: `${openPanelHeight.value}px`,
-  };
-});
-
-const syncTrackSize = () => {
-  if (accordionTrackRef.value) {
-    trackWidth.value = accordionTrackRef.value.clientWidth;
-    trackHeight.value = accordionTrackRef.value.clientHeight;
+const clearOutgoingTimer = () => {
+  if (outgoingTimer) {
+    clearTimeout(outgoingTimer);
+    outgoingTimer = null;
   }
 };
-
-watch(accordionTrackRef, (el) => {
-  resizeObserver?.disconnect();
-  resizeObserver = null;
-  if (!el) {
-    return;
-  }
-  syncTrackSize();
-  if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(syncTrackSize);
-    resizeObserver.observe(el);
-  }
-});
-
-onMounted(() => {
-  syncTrackSize();
-});
-
-onBeforeUnmount(() => {
-  resizeObserver?.disconnect();
-  resizeObserver = null;
-});
 
 watch(
   () => targetAlbums.value.length,
   (len) => {
     if (len > 0 && activeIndex.value >= len) {
       activeIndex.value = 0;
+      outgoingIndex.value = null;
     }
   }
 );
@@ -305,11 +387,90 @@ watch(
 watch(
   () => props.variant,
   () => {
+    clearOutgoingTimer();
     activeIndex.value = 0;
+    outgoingIndex.value = null;
+    transitionSeq.value = 0;
     progressKey.value += 1;
-    isScrubbing.value = false;
   }
 );
+
+// Scroll-linked parallax & kinetic cover contraction
+const scrollProgress = ref(0);
+let rafId: number | null = null;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const syncScrollProgress = () => {
+  rafId = null;
+  if (prefersReducedMotion()) {
+    scrollProgress.value = 0;
+    return;
+  }
+  scrollProgress.value = computeScrollProgress(window.scrollY, 260);
+};
+
+const handleWindowScroll = () => {
+  if (rafId !== null) {
+    return;
+  }
+  rafId = window.requestAnimationFrame(syncScrollProgress);
+};
+
+onMounted(() => {
+  syncScrollProgress();
+  window.addEventListener('scroll', handleWindowScroll, { passive: true });
+});
+
+onBeforeUnmount(() => {
+  clearOutgoingTimer();
+  window.removeEventListener('scroll', handleWindowScroll);
+  if (rafId !== null) {
+    window.cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+});
+
+const subtleParallaxStyle = computed(() => {
+  const p = scrollProgress.value;
+  if (p <= 0) {
+    return undefined;
+  }
+  return {
+    transform: `translate3d(0, ${(p * 20).toFixed(1)}px, 0) scale(${(
+      1 +
+      p * 0.03
+    ).toFixed(4)})`,
+  };
+});
+
+const kineticFrameStyle = computed(() => {
+  const p = scrollProgress.value;
+  if (p <= 0) {
+    return undefined;
+  }
+  const scale = 1 - p * 0.085;
+  const shiftY = p * 10;
+  const radius = p * 22;
+  return {
+    transform: `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`,
+    borderRadius: `${radius.toFixed(1)}px`,
+  };
+});
+
+const kineticPhotoStyle = computed(() => {
+  const p = scrollProgress.value;
+  if (p <= 0) {
+    return undefined;
+  }
+  return {
+    transform: `translate3d(0, ${(p * 28).toFixed(1)}px, 0) scale(${(
+      1 +
+      p * 0.045
+    ).toFixed(4)})`,
+  };
+});
 
 const getBannerPosterSrc = (album: AlbumMeta) =>
   getSdrPosterUrl(album.poster, { preferHighResWithCssLimit: true });
@@ -321,30 +482,31 @@ const formatLocation = (album: AlbumMeta) =>
 
 const formatDate = (album: AlbumMeta) => dayjs(album.date).format('YYYY.MM');
 
+const formatVerticalDate = (album: AlbumMeta) =>
+  dayjs(album.date).format('YYYY · MM');
+
 const formatIndex = (idx: number) => String(idx + 1).padStart(2, '0');
 
-const getPanelIntroStyle = (idx: number) =>
-  introStage.value !== 'done'
-    ? { '--panel-intro-delay': `${getBannerPanelIntroDelayMs(idx)}ms` }
-    : undefined;
-
-const selectSlide = (idx: number) => {
-  if (introStage.value !== 'done') {
-    appStore.completeIntroEntrance();
-  }
-  if (idx === activeIndex.value) {
-    return;
-  }
-  activeIndex.value = idx;
-  progressKey.value += 1;
-};
-
-const stepSlide = (delta: number) => {
+const stepSlide = (delta: 1 | -1) => {
   const total = targetAlbums.value.length;
   if (total <= 1) {
     return;
   }
-  selectSlide((activeIndex.value + delta + total) % total);
+  if (introStage.value !== 'done') {
+    appStore.completeIntroEntrance();
+  }
+
+  clearOutgoingTimer();
+  outgoingIndex.value = activeIndex.value;
+  slideDirection.value = delta;
+  activeIndex.value = (activeIndex.value + delta + total) % total;
+  transitionSeq.value += 1;
+  progressKey.value += 1;
+
+  outgoingTimer = setTimeout(() => {
+    outgoingIndex.value = null;
+    outgoingTimer = null;
+  }, WIPE_DURATION_MS);
 };
 
 const handleAutoplayAdvance = () => {
@@ -354,113 +516,54 @@ const handleAutoplayAdvance = () => {
   stepSlide(1);
 };
 
-const handleAccordionClick = (album: AlbumMeta, idx: number, event: Event) => {
-  if (idx !== activeIndex.value) {
-    selectSlide(idx);
-    return;
-  }
-  const panel = event.currentTarget as HTMLElement | null;
-  const img = panel?.querySelector('img') as HTMLImageElement | null;
-  void appStore.openAlbumModal(album, {
-    el: img,
-    sourceKind: 'banner',
-  });
+// Axis-locked horizontal swipe on main editorial print
+let pointerId: number | null = null;
+let startX = 0;
+let startY = 0;
+let suppressNextClick = false;
+
+const resetSwipePointer = () => {
+  pointerId = null;
 };
 
-// Loupe contact-strip thumb scrubbing
-const stripGridRef = ref<HTMLDivElement | null>(null);
-let activeScrubPointerId: number | null = null;
-
-const updateIndexFromClientX = (clientX: number) => {
-  if (!stripGridRef.value) {
-    return;
-  }
-  const rect = stripGridRef.value.getBoundingClientRect();
-  const nextIdx = resolveScrubFrameIndex(
-    clientX,
-    rect.left,
-    rect.width,
-    targetAlbums.value.length
-  );
-  selectSlide(nextIdx);
-};
-
-const handleStripPointerDown = (event: PointerEvent) => {
+const handleSwipePointerDown = (event: PointerEvent) => {
   if (event.pointerType === 'mouse' && event.button !== 0) {
     return;
   }
-  activeScrubPointerId = event.pointerId;
-  isScrubbing.value = true;
-  if (introStage.value !== 'done') {
-    appStore.completeIntroEntrance();
-  }
-  updateIndexFromClientX(event.clientX);
-  try {
-    stripGridRef.value?.setPointerCapture(event.pointerId);
-  } catch {
-    // Ignore pointer capture errors on synthetic events
-  }
+  pointerId = event.pointerId;
+  startX = event.clientX;
+  startY = event.clientY;
+  suppressNextClick = false;
 };
 
-const handleStripPointerMove = (event: PointerEvent) => {
-  if (!isScrubbing.value || event.pointerId !== activeScrubPointerId) {
+const handleSwipePointerUp = (event: PointerEvent) => {
+  if (pointerId !== event.pointerId) {
     return;
   }
-  updateIndexFromClientX(event.clientX);
-};
+  const dx = event.clientX - startX;
+  const dy = event.clientY - startY;
+  pointerId = null;
 
-const handleStripPointerEnd = (event: PointerEvent) => {
-  if (event.pointerId !== activeScrubPointerId) {
-    return;
-  }
-  activeScrubPointerId = null;
-  isScrubbing.value = false;
-};
-
-// Loupe main stage swipe-to-step + tap-to-open
-let stagePointerId: number | null = null;
-let stageStartX = 0;
-let stageStartY = 0;
-let suppressNextStageClick = false;
-
-const resetStagePointer = () => {
-  stagePointerId = null;
-};
-
-const handleStagePointerDown = (event: PointerEvent) => {
-  if (event.pointerType === 'mouse' && event.button !== 0) {
-    return;
-  }
-  stagePointerId = event.pointerId;
-  stageStartX = event.clientX;
-  stageStartY = event.clientY;
-  suppressNextStageClick = false;
-};
-
-const handleStagePointerUp = (event: PointerEvent) => {
-  if (stagePointerId !== event.pointerId) {
-    return;
-  }
-  const dx = event.clientX - stageStartX;
-  const dy = event.clientY - stageStartY;
-  stagePointerId = null;
-
-  if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-    suppressNextStageClick = true;
+  if (Math.abs(dx) >= 32 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    suppressNextClick = true;
     stepSlide(dx < 0 ? 1 : -1);
   }
 };
 
-const handleLoupeStageClick = (event: Event) => {
-  if (suppressNextStageClick) {
-    suppressNextStageClick = false;
+const handleMainPrintClick = (event: Event) => {
+  if (suppressNextClick) {
+    suppressNextClick = false;
     return;
   }
   if (!activeAlbum.value) {
     return;
   }
-  const stage = event.currentTarget as HTMLElement | null;
-  const img = stage?.querySelector('img.is-active') as HTMLImageElement | null;
+  const root = (event.currentTarget as HTMLElement | null)?.closest(
+    '.editorial-banner'
+  );
+  const img = root?.querySelector(
+    'img.editorial-photo.is-active'
+  ) as HTMLImageElement | null;
   void appStore.openAlbumModal(activeAlbum.value, {
     el: img,
     sourceKind: 'banner',
@@ -472,279 +575,119 @@ const handleLoupeStageClick = (event: Event) => {
 @import '../assets/less/variant.less';
 
 @glide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+@serif-font: 'Iowan Old Style', 'Songti SC', 'Noto Serif SC',
+  'Source Han Serif SC', Georgia, serif;
 
-.mobile-banner {
+.editorial-banner {
   position: relative;
   width: 100%;
   box-sizing: border-box;
-  padding: 2px 16px 6px;
 }
 
 /* =========================================================
- * Variant A: Vertical Accordion Curtain
+ * Shared Editorial Masthead & Slow-Curtain Print Layer
  * ========================================================= */
-.m-accordion-track {
+.paper-masthead {
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px 14px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.masthead-brand {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  height: clamp(410px, 60svh, 520px);
-  width: 100%;
-}
-
-.m-accordion-panel {
-  position: relative;
-  width: 100%;
-  border-radius: 14px;
-  overflow: hidden;
-  cursor: pointer;
-  background: #23201b;
-  flex: 0 0 38px;
-  min-height: 38px;
-  transition: flex-grow 480ms @glide-ease;
-
-  &.is-slim {
-    flex-grow: 0;
-  }
-
-  &.is-open {
-    flex-grow: 1;
-  }
-}
-
-.m-accordion-photo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  display: block;
-  object-fit: cover;
-  filter: brightness(0.56) saturate(0.42);
-  transition:
-    filter 420ms @glide-ease,
-    opacity 180ms ease;
-
-  &.is-hero-hidden {
-    opacity: 0;
-  }
-}
-
-.m-accordion-panel.is-open .m-accordion-photo {
-  filter: brightness(1) saturate(1);
-}
-
-.m-slim-scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(20, 18, 15, 0.62) 0%,
-    rgba(20, 18, 15, 0.36) 60%,
-    rgba(20, 18, 15, 0.56) 100%
-  );
-  opacity: 1;
-  transition: opacity 280ms @glide-ease;
-}
-
-.m-accordion-panel.is-open .m-slim-scrim {
-  opacity: 0;
-}
-
-.m-slim-row {
-  position: absolute;
-  inset: 0;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 180ms ease;
-}
-
-.m-accordion-panel.is-open .m-slim-row {
-  opacity: 0;
-}
-
-.m-slim-index {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.54);
-}
-
-.m-slim-title {
   min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.92);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
-.m-slim-date {
+.masthead-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+
+  &.is-light {
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.32));
+  }
+}
+
+.masthead-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.24em;
+  color: rgba(47, 42, 36, 0.74);
+  white-space: nowrap;
+
+  &.is-light {
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+  }
+}
+
+.masthead-issue {
   flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.68);
-}
-
-.m-open-scrim {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 116px;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    rgba(18, 16, 14, 0.64) 0%,
-    rgba(18, 16, 14, 0.22) 56%,
-    rgba(18, 16, 14, 0) 100%
-  );
-  opacity: 0;
-  transition: opacity 300ms @glide-ease;
-}
-
-.m-open-caption {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 240ms @glide-ease,
-    transform 280ms @glide-ease;
-}
-
-.m-accordion-panel.is-open {
-  .m-open-scrim {
-    opacity: 1;
-    transition-delay: 80ms;
-  }
-
-  .m-open-caption {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: 130ms;
-  }
-}
-
-.m-open-title {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: #ffffff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.m-open-meta {
-  margin-top: 3px;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.84);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
-}
-
-.accordion-dots {
-  margin-top: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-
-.dot-btn {
-  padding: 6px 3px;
+  padding: 4px 0;
   border: 0;
   background: transparent;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-}
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  color: rgba(47, 42, 36, 0.52);
+  transition: opacity 160ms ease;
 
-.dot-track {
-  position: relative;
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: rgba(68, 58, 46, 0.2);
-  overflow: hidden;
-  transition:
-    width 320ms @glide-ease,
-    background-color 220ms ease;
-}
+  &:active {
+    opacity: 0.45;
+  }
 
-.dot-btn.active .dot-track {
-  width: 28px;
-  background: rgba(68, 58, 46, 0.14);
-}
-
-.dot-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: @ui-color-secondary;
-  transform-origin: left center;
-  animation: mobile-banner-progress 8s linear forwards;
-
-  &.paused {
-    animation-play-state: paused;
+  &.is-light {
+    color: rgba(255, 255, 255, 0.8);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
   }
 }
 
-/* =========================================================
- * Variant B: Cotton-Paper Loupe Stage + 35mm Contact Strip
- * ========================================================= */
-.loupe-stage {
-  position: relative;
-  width: 100%;
-  height: clamp(320px, 49svh, 430px);
-  border-radius: 16px;
-  overflow: hidden;
-  background: #201e1a;
-  cursor: pointer;
-  touch-action: pan-y;
+.editorial-parallax-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
 }
 
-.loupe-photo {
+.editorial-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-  opacity: 0;
-  transform: scale(1.035);
-  filter: blur(4px) brightness(0.84);
   pointer-events: none;
-  transition:
-    opacity 360ms @glide-ease,
-    transform 420ms @glide-ease,
-    filter 380ms @glide-ease;
 
   &.is-active {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0) brightness(1);
+    z-index: 2;
+  }
+
+  &.is-outgoing {
     z-index: 1;
+  }
+
+  &.is-outgoing.dir-next {
+    animation: photo-outgoing-next 680ms @glide-ease both;
+  }
+
+  &.is-outgoing.dir-prev {
+    animation: photo-outgoing-prev 680ms @glide-ease both;
+  }
+
+  &.is-wiping-next {
+    animation: photo-wipe-next 680ms @glide-ease both;
+  }
+
+  &.is-wiping-prev {
+    animation: photo-wipe-prev 680ms @glide-ease both;
   }
 
   &.is-hero-hidden {
@@ -752,234 +695,77 @@ const handleLoupeStageClick = (event: Event) => {
   }
 }
 
-.loupe-stage.is-scrubbing .loupe-photo {
-  transform: scale(1.015);
-  filter: blur(1.5px) brightness(0.92);
-  transition:
-    opacity 130ms var(--ease-out),
-    transform 150ms var(--ease-out),
-    filter 140ms var(--ease-out);
-
-  &.is-active {
-    transform: scale(1);
-    filter: blur(0) brightness(1);
+@keyframes photo-wipe-next {
+  from {
+    clip-path: inset(0 0 0 100%);
+    transform: scale(1.06) translateX(14px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1) translateX(0);
   }
 }
 
-.loupe-reticle {
-  position: absolute;
-  inset: 12px;
-  z-index: 2;
-  pointer-events: none;
+@keyframes photo-wipe-prev {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: scale(1.06) translateX(-14px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1) translateX(0);
+  }
 }
 
-.reticle-corner {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: rgba(255, 255, 255, 0.28);
-  border-style: solid;
-  border-width: 0;
+@keyframes photo-outgoing-next {
+  from {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  to {
+    transform: translateX(-16px);
+    filter: brightness(0.84);
+  }
 }
 
-.reticle-corner--tl {
-  top: 0;
-  left: 0;
-  border-top-width: 1px;
-  border-left-width: 1px;
+@keyframes photo-outgoing-prev {
+  from {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  to {
+    transform: translateX(16px);
+    filter: brightness(0.84);
+  }
 }
 
-.reticle-corner--tr {
-  top: 0;
-  right: 0;
-  border-top-width: 1px;
-  border-right-width: 1px;
-}
-
-.reticle-corner--bl {
-  bottom: 0;
-  left: 0;
-  border-bottom-width: 1px;
-  border-left-width: 1px;
-}
-
-.reticle-corner--br {
-  bottom: 0;
-  right: 0;
-  border-bottom-width: 1px;
-  border-right-width: 1px;
-}
-
-.loupe-scrim {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 124px;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    rgba(16, 15, 13, 0.66) 0%,
-    rgba(16, 15, 13, 0.22) 56%,
-    rgba(16, 15, 13, 0) 100%
-  );
-}
-
-.loupe-caption {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
-  z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  pointer-events: none;
-}
-
-.loupe-caption-left {
-  min-width: 0;
-}
-
-.loupe-title {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.28;
-  color: #ffffff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.loupe-meta {
-  margin-top: 3px;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-
-.loupe-counter {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.72);
-  padding-bottom: 2px;
-}
-
-.loupe-strip-tray {
-  margin-top: 10px;
-  padding: 6px;
-  border-radius: 12px;
-  background: rgba(68, 58, 46, 0.055);
-  border: 1px solid rgba(68, 58, 46, 0.075);
-}
-
-.loupe-strip-grid {
+.hairline-track,
+.diptych-hairline,
+.kinetic-hairline {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--frame-count, 5), minmax(0, 1fr));
-  gap: 6px;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.strip-frame {
-  position: relative;
-  height: 52px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  overflow: hidden;
-  background: #23201b;
-  cursor: pointer;
-}
-
-.strip-thumb {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  filter: brightness(0.72) saturate(0.5);
-  transition:
-    filter 240ms var(--ease-out),
-    transform 240ms var(--ease-out);
-}
-
-.strip-frame.is-active .strip-thumb {
-  filter: brightness(1) saturate(1);
-}
-
-.strip-frame-num {
-  position: absolute;
-  top: 4px;
-  left: 5px;
-  font-size: 9.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.72);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-}
-
-.strip-frame.is-active .strip-frame-num {
-  color: #ffffff;
-}
-
-.loupe-ring {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 52px;
-  width: calc(
-    (100% - (var(--frame-count, 5) - 1) * 6px) / var(--frame-count, 5)
-  );
-  border-radius: 7px;
-  box-sizing: border-box;
-  border: 2px solid @ui-color-primary;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72) inset;
-  pointer-events: none;
-  z-index: 2;
-  transform: translateX(
-    calc(var(--active-idx, 0) * 100% + var(--active-idx, 0) * 6px)
-  );
-  transition: transform 240ms var(--ease-out);
-}
-
-.loupe-ring-progress {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: 3px;
-  height: 2px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.3);
+  height: 1px;
+  background: rgba(47, 42, 36, 0.14);
   overflow: hidden;
 }
 
-.loupe-ring-fill {
+.hairline-fill {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.94);
+  background: @ui-color-primary;
   transform-origin: left center;
-  animation: mobile-banner-progress 8s linear forwards;
+  animation: editorial-hairline-progress 8s linear forwards;
+
+  &.is-light {
+    background: rgba(255, 255, 255, 0.9);
+  }
 
   &.paused {
     animation-play-state: paused;
   }
 }
 
-@keyframes mobile-banner-progress {
+@keyframes editorial-hairline-progress {
   from {
     transform: scaleX(0);
   }
@@ -988,85 +774,438 @@ const handleLoupeStageClick = (event: Event) => {
   }
 }
 
+@keyframes editorial-text-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+ * Variant A: Cereal Asymmetric Bleed Cover
+ * ========================================================= */
+.editorial-banner--cereal {
+  padding-bottom: 6px;
+}
+
+.cereal-stage {
+  position: relative;
+  padding-left: 38px;
+  padding-right: 0;
+}
+
+.cereal-gutter-date {
+  position: absolute;
+  top: 6px;
+  left: 13px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.24em;
+  color: rgba(47, 42, 36, 0.36);
+  pointer-events: none;
+}
+
+.cereal-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(410px, 60svh, 540px);
+  overflow: hidden;
+  background: #1e1c18;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.cereal-notch {
+  position: absolute;
+  left: 0;
+  bottom: 24px;
+  z-index: 4;
+  max-width: calc(100% - 44px);
+  padding: 12px 24px 12px 20px;
+  background: @ui-bg-color;
+  cursor: pointer;
+
+  &.is-switched {
+    animation: editorial-text-rise 420ms @glide-ease both;
+  }
+}
+
+.cereal-title {
+  font-family: @serif-font;
+  font-size: 27px;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: 0.02em;
+  color: #1f1c18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cereal-meta {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.16em;
+  color: rgba(43, 78, 32, 0.72);
+}
+
+.cereal-footer {
+  padding: 14px 20px 6px 38px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  .hairline-track {
+    flex: 1 1 auto;
+  }
+}
+
+.editorial-next-btn {
+  flex-shrink: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(47, 42, 36, 0.56);
+  transition: opacity 150ms ease;
+
+  &:active {
+    opacity: 0.45;
+  }
+}
+
+/* =========================================================
+ * Variant B: Asymmetric Magazine Diptych Spread
+ * ========================================================= */
+.editorial-banner--diptych {
+  padding-bottom: 6px;
+}
+
+.diptych-canvas {
+  position: relative;
+}
+
+.diptych-main {
+  position: relative;
+  width: 82%;
+  height: clamp(360px, 53svh, 470px);
+  overflow: hidden;
+  background: #1e1c18;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.diptych-inset {
+  position: absolute;
+  right: 16px;
+  top: calc(clamp(360px, 53svh, 470px) - clamp(86px, 13svh, 118px));
+  z-index: 4;
+  width: 35%;
+  height: clamp(142px, 21svh, 188px);
+  padding: 0;
+  border: 4px solid @ui-bg-color;
+  background: #22201c;
+  overflow: hidden;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 160ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.diptych-inset-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  filter: brightness(0.92) saturate(0.88);
+  animation: diptych-inset-expose 460ms @glide-ease both;
+}
+
+.diptych-inset-index {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.diptych-colophon {
+  padding: 18px 42% 10px 20px;
+  min-height: 92px;
+  box-sizing: border-box;
+  cursor: pointer;
+
+  &.is-switched {
+    animation: editorial-text-rise 420ms @glide-ease both;
+  }
+}
+
+.diptych-title {
+  font-family: @serif-font;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: 0.02em;
+  color: #1f1c18;
+}
+
+.diptych-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.16em;
+  color: rgba(43, 78, 32, 0.72);
+}
+
+.diptych-hairline {
+  width: 56px;
+  margin-top: 12px;
+}
+
+@keyframes diptych-inset-expose {
+  from {
+    opacity: 0.4;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* =========================================================
+ * Variant C: Full-Bleed Kinetic Cover (Scroll-to-Paper)
+ * ========================================================= */
+.kinetic-wrapper {
+  position: relative;
+  width: 100%;
+  height: 86svh;
+  min-height: 520px;
+  max-height: 760px;
+}
+
+.kinetic-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a1815;
+  cursor: pointer;
+  touch-action: pan-y;
+  transform-origin: center top;
+  will-change: transform, border-radius;
+}
+
+.kinetic-top-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 74px);
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(16, 14, 12, 0.34) 0%,
+    rgba(16, 14, 12, 0.1) 58%,
+    rgba(16, 14, 12, 0) 100%
+  );
+}
+
+.kinetic-masthead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kinetic-bottom-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 200px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(15, 13, 11, 0.66) 0%,
+    rgba(15, 13, 11, 0.22) 56%,
+    rgba(15, 13, 11, 0) 100%
+  );
+}
+
+.kinetic-caption {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 30px;
+  z-index: 4;
+  pointer-events: none;
+
+  &.is-switched {
+    animation: editorial-text-rise 440ms @glide-ease both;
+  }
+}
+
+.kinetic-title {
+  font-family: @serif-font;
+  font-size: 31px;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+}
+
+.kinetic-meta {
+  margin-top: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+}
+
+.kinetic-hairline {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 14px;
+  z-index: 4;
+  background: rgba(255, 255, 255, 0.24);
+}
+
 /* =========================================================
  * Darkroom Aperture Entrance
  * ========================================================= */
-.mobile-banner[data-intro-stage='loading'] {
-  .m-accordion-panel,
-  .accordion-dots,
-  .loupe-stage,
-  .loupe-strip-tray {
+.editorial-banner[data-intro-stage='loading'] {
+  .paper-masthead,
+  .cereal-gutter-date,
+  .cereal-frame,
+  .cereal-notch,
+  .cereal-footer,
+  .diptych-main,
+  .diptych-inset,
+  .diptych-colophon,
+  .kinetic-frame .editorial-photo,
+  .kinetic-masthead,
+  .kinetic-caption,
+  .kinetic-hairline {
     opacity: 0;
   }
 }
 
-.mobile-banner--accordion[data-intro-stage='entering'] {
-  .m-accordion-panel {
-    animation: m-accordion-panel-expose 720ms @glide-ease
-      var(--panel-intro-delay, 0ms) both;
+.editorial-banner--cereal[data-intro-stage='entering'] {
+  .paper-masthead {
+    animation: editorial-fade-down 420ms var(--ease-out) 100ms both;
   }
 
-  .m-accordion-panel.is-open .m-accordion-photo {
-    animation: m-accordion-photo-expose 820ms @glide-ease 0ms both;
+  .cereal-frame {
+    animation: editorial-aperture-reveal 780ms @glide-ease both;
   }
 
-  .accordion-dots {
-    animation: mobile-hero-fade 300ms var(--ease-out) 340ms both;
-  }
-}
-
-.mobile-banner--loupe[data-intro-stage='entering'] {
-  .loupe-stage {
-    animation: m-loupe-stage-expose 760ms @glide-ease both;
+  .cereal-frame .editorial-photo.is-active {
+    animation: editorial-darkroom-photo 860ms @glide-ease both;
   }
 
-  .loupe-photo.is-active {
-    animation: m-loupe-photo-expose 840ms @glide-ease both;
+  .cereal-gutter-date {
+    animation: editorial-fade 360ms var(--ease-out) 260ms both;
   }
 
-  .loupe-strip-tray {
-    animation: m-loupe-strip-rise 460ms var(--ease-out) 200ms both;
+  .cereal-notch {
+    animation: editorial-notch-in 520ms @glide-ease 220ms both;
+  }
+
+  .cereal-footer {
+    animation: editorial-fade 320ms var(--ease-out) 340ms both;
   }
 }
 
-@keyframes m-accordion-panel-expose {
+.editorial-banner--diptych[data-intro-stage='entering'] {
+  .paper-masthead {
+    animation: editorial-fade-down 420ms var(--ease-out) 100ms both;
+  }
+
+  .diptych-main {
+    animation: editorial-aperture-reveal 780ms @glide-ease both;
+  }
+
+  .diptych-main .editorial-photo.is-active {
+    animation: editorial-darkroom-photo 860ms @glide-ease both;
+  }
+
+  .diptych-inset {
+    animation: editorial-inset-enter 560ms @glide-ease 200ms both;
+  }
+
+  .diptych-colophon {
+    animation: editorial-text-rise 480ms @glide-ease 260ms both;
+  }
+}
+
+.editorial-banner--kinetic[data-intro-stage='entering'] {
+  .kinetic-frame .editorial-photo.is-active {
+    animation: editorial-darkroom-photo 860ms @glide-ease both;
+  }
+
+  .kinetic-masthead {
+    animation: editorial-fade-down 420ms var(--ease-out) 140ms both;
+  }
+
+  .kinetic-caption {
+    animation: editorial-text-rise 480ms @glide-ease 240ms both;
+  }
+
+  .kinetic-hairline {
+    animation: editorial-fade 320ms var(--ease-out) 340ms both;
+  }
+}
+
+@keyframes editorial-aperture-reveal {
   from {
     opacity: 0;
-    clip-path: inset(0 6% 0 6% round 14px);
+    clip-path: inset(8% 0 8% 0);
   }
   to {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 14px);
+    clip-path: inset(0 0 0 0);
   }
 }
 
-@keyframes m-accordion-photo-expose {
-  from {
-    transform: translate(-50%, -50%) scale(1.08);
-    filter: blur(8px) brightness(0.7) saturate(0.45);
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1);
-    filter: blur(0) brightness(1) saturate(1);
-  }
-}
-
-@keyframes m-loupe-stage-expose {
+@keyframes editorial-darkroom-photo {
   from {
     opacity: 0;
-    clip-path: inset(8% 0 8% 0 round 16px);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0 round 16px);
-  }
-}
-
-@keyframes m-loupe-photo-expose {
-  from {
-    opacity: 0;
-    transform: scale(1.08);
-    filter: blur(8px) brightness(0.68) saturate(0.45);
+    transform: scale(1.09);
+    filter: blur(9px) brightness(0.68) saturate(0.46);
   }
   to {
     opacity: 1;
@@ -1075,10 +1214,21 @@ const handleLoupeStageClick = (event: Event) => {
   }
 }
 
-@keyframes m-loupe-strip-rise {
+@keyframes editorial-notch-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes editorial-inset-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -1086,7 +1236,18 @@ const handleLoupeStageClick = (event: Event) => {
   }
 }
 
-@keyframes mobile-hero-fade {
+@keyframes editorial-fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes editorial-fade {
   from {
     opacity: 0;
   }
@@ -1096,25 +1257,24 @@ const handleLoupeStageClick = (event: Event) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-banner {
-    .m-accordion-panel,
-    .m-accordion-photo,
-    .accordion-dots,
-    .loupe-stage,
-    .loupe-photo,
-    .loupe-strip-tray {
+  .editorial-banner {
+    .paper-masthead,
+    .cereal-gutter-date,
+    .cereal-frame,
+    .cereal-notch,
+    .cereal-footer,
+    .diptych-main,
+    .diptych-inset,
+    .diptych-colophon,
+    .editorial-photo,
+    .kinetic-masthead,
+    .kinetic-caption,
+    .kinetic-hairline {
       opacity: 1 !important;
       animation: none !important;
     }
 
-    .loupe-photo {
-      filter: none;
-      transform: none;
-      transition: opacity 160ms ease;
-    }
-
-    .dot-fill,
-    .loupe-ring-fill {
+    .hairline-fill {
       animation: none;
     }
   }

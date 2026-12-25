@@ -3,26 +3,33 @@ import assert from 'node:assert/strict';
 
 import {
   DEFAULT_MOBILE_BANNER_VARIANT,
+  computeScrollProgress,
   parseMobileBannerVariant,
-  resolveScrubFrameIndex,
+  usesPaperMobileHeader,
 } from '../utils/mobile-banner.ts';
 
-test('parseMobileBannerVariant resolves accordion and loupe aliases', () => {
+test('parseMobileBannerVariant resolves cereal, diptych, and kinetic aliases', () => {
   assert.equal(parseMobileBannerVariant(''), DEFAULT_MOBILE_BANNER_VARIANT);
   assert.equal(parseMobileBannerVariant(undefined), DEFAULT_MOBILE_BANNER_VARIANT);
-  assert.equal(parseMobileBannerVariant('?mb=accordion'), 'accordion');
-  assert.equal(parseMobileBannerVariant('?mb=2'), 'accordion');
-  assert.equal(parseMobileBannerVariant('?mb=loupe'), 'loupe');
-  assert.equal(parseMobileBannerVariant('?mb=3'), 'loupe');
-  assert.equal(parseMobileBannerVariant('?mobileBanner=LOUPE'), 'loupe');
+  assert.equal(parseMobileBannerVariant('?mb=cereal'), 'cereal');
+  assert.equal(parseMobileBannerVariant('?mb=1'), 'cereal');
+  assert.equal(parseMobileBannerVariant('?mb=diptych'), 'diptych');
+  assert.equal(parseMobileBannerVariant('?mb=2'), 'diptych');
+  assert.equal(parseMobileBannerVariant('?mb=kinetic'), 'kinetic');
+  assert.equal(parseMobileBannerVariant('?mb=3'), 'kinetic');
+  assert.equal(parseMobileBannerVariant('?mobileBanner=KINETIC'), 'kinetic');
   assert.equal(parseMobileBannerVariant('?mb=unknown'), DEFAULT_MOBILE_BANNER_VARIANT);
 });
 
-test('resolveScrubFrameIndex maps pointer X across contact strip and clamps edges', () => {
-  assert.equal(resolveScrubFrameIndex(0, 10, 500, 5), 0);
-  assert.equal(resolveScrubFrameIndex(10, 10, 500, 5), 0);
-  assert.equal(resolveScrubFrameIndex(150, 10, 500, 5), 1);
-  assert.equal(resolveScrubFrameIndex(260, 10, 500, 5), 2);
-  assert.equal(resolveScrubFrameIndex(510, 10, 500, 5), 4);
-  assert.equal(resolveScrubFrameIndex(999, 10, 500, 5), 4);
+test('usesPaperMobileHeader keeps paper status bar for cereal and diptych, full-bleed for kinetic', () => {
+  assert.equal(usesPaperMobileHeader('cereal'), true);
+  assert.equal(usesPaperMobileHeader('diptych'), true);
+  assert.equal(usesPaperMobileHeader('kinetic'), false);
+});
+
+test('computeScrollProgress clamps cleanly between 0 and 1', () => {
+  assert.equal(computeScrollProgress(-10, 260), 0);
+  assert.equal(computeScrollProgress(0, 260), 0);
+  assert.equal(computeScrollProgress(130, 260), 0.5);
+  assert.equal(computeScrollProgress(500, 260), 1);
 });

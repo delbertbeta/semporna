@@ -4,7 +4,6 @@
     :class="{ 'scroll-locked': !isMobile && isAnyModalOpen }"
     @scroll="handleScroll"
   >
-    <mobile-banner-brand v-if="isMobile" />
     <full-screen-banner v-if="isMobile" :variant="mobileBannerVariant" />
     <desktop-banner v-else />
     <mobile-month-tabs v-if="isMobile" />
@@ -17,7 +16,6 @@ import { computed, watch, onUnmounted } from 'vue';
 import ImageList from './image-list.vue';
 import FullScreenBanner from './full-screen-banner.vue';
 import DesktopBanner from './desktop-banner.vue';
-import MobileBannerBrand from './mobile-banner-brand.vue';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { storeToRefs } from 'pinia';
@@ -29,6 +27,7 @@ import { HOME_THEME_COLOR } from '@/utils/browser-theme';
 import {
   DEFAULT_MOBILE_BANNER_VARIANT,
   parseMobileBannerVariant,
+  usesPaperMobileHeader,
 } from '@/utils/mobile-banner';
 
 const store = useAlbumStore();
@@ -42,7 +41,13 @@ const mobileBannerVariant = computed(() =>
     : DEFAULT_MOBILE_BANNER_VARIANT
 );
 
-useThemeColor(computed(() => HOME_THEME_COLOR));
+useThemeColor(
+  computed(() =>
+    isMobile.value && !usesPaperMobileHeader(mobileBannerVariant.value)
+      ? ''
+      : HOME_THEME_COLOR
+  )
+);
 
 const handleScroll = throttle(() => {
   const imageItems = document.querySelectorAll(
