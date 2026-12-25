@@ -1,13 +1,3 @@
-export const computeScrollProgress = (
-  scrollY: number,
-  distance = 260
-): number => {
-  if (!Number.isFinite(scrollY) || scrollY <= 0 || distance <= 0) {
-    return 0;
-  }
-  return Math.min(scrollY / distance, 1);
-};
-
 export interface IntroSweepStep {
   albumIndex: number;
   atMs: number;

@@ -13,7 +13,6 @@
       <div
         v-if="targetAlbums.length && activeAlbum"
         class="kinetic-frame"
-        :style="kineticFrameStyle"
         role="button"
         tabindex="0"
         :aria-label="`打开 ${formatLocation(activeAlbum)}`"
@@ -34,7 +33,7 @@
           />
         </div>
 
-        <div class="kinetic-parallax-layer" :style="kineticPhotoStyle">
+        <div class="kinetic-photo-layer">
           <img
             v-if="outgoingAlbum"
             :key="`out-${outgoingAlbum.id}-${transitionSeq}`"
@@ -99,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import dayjs from 'dayjs';
 
@@ -107,10 +106,7 @@ import { AlbumMeta } from '@/typings';
 import { useAlbumStore } from '@/store/album';
 import { useAppStore } from '@/store';
 import { getSdrPosterUrl } from '@/utils/hdr';
-import {
-  buildIntroSweepSchedule,
-  computeScrollProgress,
-} from '@/utils/mobile-banner';
+import { buildIntroSweepSchedule } from '@/utils/mobile-banner';
 
 const MANUAL_WIPE_MS = 680;
 const AUTOPLAY_INTERVAL_MS = 8000;
@@ -305,67 +301,10 @@ watch(
   }
 );
 
-// Scroll-linked kinetic contraction into cotton-paper gallery
-const scrollProgress = ref(0);
-let rafId: number | null = null;
-
-const syncScrollProgress = () => {
-  rafId = null;
-  if (prefersReducedMotion()) {
-    scrollProgress.value = 0;
-    return;
-  }
-  scrollProgress.value = computeScrollProgress(window.scrollY, 260);
-};
-
-const handleWindowScroll = () => {
-  if (rafId !== null) {
-    return;
-  }
-  rafId = window.requestAnimationFrame(syncScrollProgress);
-};
-
-onMounted(() => {
-  syncScrollProgress();
-  window.addEventListener('scroll', handleWindowScroll, { passive: true });
-});
-
 onBeforeUnmount(() => {
   clearOutgoingTimer();
   clearAutoplayTimer();
   clearSweepTimers();
-  window.removeEventListener('scroll', handleWindowScroll);
-  if (rafId !== null) {
-    window.cancelAnimationFrame(rafId);
-    rafId = null;
-  }
-});
-
-const kineticFrameStyle = computed(() => {
-  const p = scrollProgress.value;
-  if (p <= 0) {
-    return undefined;
-  }
-  const scale = 1 - p * 0.085;
-  const shiftY = p * 10;
-  const radius = p * 22;
-  return {
-    transform: `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`,
-    borderRadius: `${radius.toFixed(1)}px`,
-  };
-});
-
-const kineticPhotoStyle = computed(() => {
-  const p = scrollProgress.value;
-  if (p <= 0) {
-    return undefined;
-  }
-  return {
-    transform: `translate3d(0, ${(p * 28).toFixed(1)}px, 0) scale(${(
-      1 +
-      p * 0.045
-    ).toFixed(4)})`,
-  };
 });
 
 const getBannerPosterSrc = (album: AlbumMeta) =>
@@ -487,14 +426,11 @@ const handleMainPrintClick = (event: Event) => {
   background: #1a1815;
   cursor: pointer;
   touch-action: pan-y;
-  transform-origin: center top;
-  will-change: transform, border-radius;
 }
 
-.kinetic-parallax-layer {
+.kinetic-photo-layer {
   position: absolute;
   inset: 0;
-  will-change: transform;
 }
 
 .kinetic-photo {

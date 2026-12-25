@@ -163,6 +163,10 @@ export const removeThemeColorLayer = (
   syncDocumentThemeColor(doc);
 };
 
+export const shouldApplyMobileViewportFitCover = (
+  userAgent?: string | null
+) => Boolean(userAgent && /\bAndroid\b/i.test(userAgent));
+
 export const initializeBrowserTheme = (doc: DocumentLike) => {
   ensureViewportFitCover(doc);
   syncDocumentThemeColor(doc);

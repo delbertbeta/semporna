@@ -11,6 +11,7 @@ import {
   ensureViewportFitCoverContent,
   initializeBrowserTheme,
   removeThemeColorLayer,
+  shouldApplyMobileViewportFitCover,
   updateThemeColorLayer,
 } from '../utils/browser-theme.ts';
 
@@ -111,4 +112,20 @@ test('last active theme layer wins and fallback restores home color', () => {
     documentStub.getMeta(THEME_COLOR_META_NAME)?.content,
     HOME_THEME_COLOR
   );
+});
+
+test('shouldApplyMobileViewportFitCover enables viewport-fit=cover on Android only', () => {
+  assert.equal(
+    shouldApplyMobileViewportFitCover(
+      'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/135.0.0.0 Mobile Safari/537.36'
+    ),
+    true
+  );
+  assert.equal(
+    shouldApplyMobileViewportFitCover(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'
+    ),
+    false
+  );
+  assert.equal(shouldApplyMobileViewportFitCover(''), false);
 });

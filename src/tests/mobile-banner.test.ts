@@ -1,17 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  buildIntroSweepSchedule,
-  computeScrollProgress,
-} from '../utils/mobile-banner.ts';
-
-test('computeScrollProgress clamps cleanly between 0 and 1', () => {
-  assert.equal(computeScrollProgress(-10, 260), 0);
-  assert.equal(computeScrollProgress(0, 260), 0);
-  assert.equal(computeScrollProgress(130, 260), 0.5);
-  assert.equal(computeScrollProgress(500, 260), 1);
-});
+import { buildIntroSweepSchedule } from '../utils/mobile-banner.ts';
 
 test('buildIntroSweepSchedule visits every featured photo once and decelerates onto index 0', () => {
   assert.deepEqual(buildIntroSweepSchedule(0), []);
