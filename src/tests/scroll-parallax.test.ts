@@ -6,7 +6,6 @@ import {
   CARD_PHOTO_SHIFT_PERCENT,
   computeCardViewportParallax,
   computeDesktopBannerParallax,
-  computeMobileBannerParallax,
   computeScrollProgress,
   computeWallPatternOffset,
   DESKTOP_BANNER_BLEED,
@@ -37,18 +36,6 @@ test('computeDesktopBannerParallax returns identity at top and recedes within ve
   assert.equal(far.mediaOffsetY, DESKTOP_BANNER_BLEED);
   assert.equal(far.captionOffsetY, -34);
   assert.ok(Math.abs(far.captionOpacity - 0.15) < 1e-9);
-});
-
-test('computeMobileBannerParallax pushes media and fades caption smoothly', () => {
-  const top = computeMobileBannerParallax(0, 800);
-  assert.equal(top.mediaOffsetY, 0);
-  assert.equal(top.mediaScale, 1);
-  assert.equal(top.captionOpacity, 1);
-
-  const far = computeMobileBannerParallax(2000, 800);
-  assert.equal(far.mediaOffsetY, 800 * 0.46);
-  assert.equal(far.mediaScale, 1.08);
-  assert.equal(far.captionOpacity, 0.1);
 });
 
 test('computeCardViewportParallax stays inside photo bleed and fully settles above reveal zone', () => {

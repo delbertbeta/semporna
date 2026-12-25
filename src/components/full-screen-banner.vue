@@ -439,6 +439,9 @@ onUnmounted(() => {
   }
 
   .full-screen-banner {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     height: 100vh;
     height: 100svh;
     display: block;

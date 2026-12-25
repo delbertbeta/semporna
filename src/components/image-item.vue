@@ -511,6 +511,7 @@ const handleItemClick = () => {
 
   .image {
     border-radius: 4px;
+    transform: none;
   }
 }
 </style>

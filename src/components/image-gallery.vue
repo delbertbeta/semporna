@@ -8,8 +8,10 @@
     <mobile-banner-brand v-if="isMobile" />
     <full-screen-banner v-if="isMobile" />
     <desktop-banner v-else />
-    <mobile-month-tabs v-if="isMobile" />
-    <image-list />
+    <div class="gallery-content-sheet">
+      <mobile-month-tabs v-if="isMobile" />
+      <image-list />
+    </div>
   </div>
 </template>
 
@@ -127,13 +129,27 @@ onUnmounted(() => {
   }
 }
 
+.gallery-content-sheet {
+  display: contents;
+}
+
 @media (max-width: 768px) {
   .scroll-wrapper {
     position: relative;
     height: auto;
     overflow-y: unset;
+    box-sizing: border-box;
+  }
+
+  .gallery-content-sheet {
+    display: block;
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    background-color: #f7f5f0;
     padding-bottom: calc(@safe-area-bottom + 72px);
     box-sizing: border-box;
+    box-shadow: 0 -10px 28px rgba(24, 20, 15, 0.16);
   }
 }
 </style>

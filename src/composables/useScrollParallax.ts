@@ -3,7 +3,6 @@ import {
   CARD_PHOTO_SCALE,
   computeCardViewportParallax,
   computeDesktopBannerParallax,
-  computeMobileBannerParallax,
   computeScrollProgress,
   computeWallPatternOffset,
   getMasonryColumnWeight,
@@ -36,12 +35,7 @@ export const useScrollParallax = ({
   let motionMedia: MediaQueryList | null = null;
   const appliedRevealY = new WeakMap<HTMLElement, number>();
 
-  const getScrollPos = (): number => {
-    if (isMobile.value) {
-      return window.scrollY || document.documentElement.scrollTop || 0;
-    }
-    return scrollContainerRef.value?.scrollTop ?? 0;
-  };
+  const getScrollPos = (): number => scrollContainerRef.value?.scrollTop ?? 0;
 
   const resetMasonryColumns = () => {
     const columns = scrollContainerRef.value?.querySelectorAll<HTMLElement>(
@@ -91,20 +85,6 @@ export const useScrollParallax = ({
         .forEach((caption) => {
           caption.style.transform = '';
           caption.style.opacity = '';
-        });
-
-      const mobileSlider = root.querySelector<HTMLElement>(
-        '.full-screen-banner .full-screen-banner-slider'
-      );
-      if (mobileSlider) {
-        mobileSlider.style.transform = '';
-      }
-
-      root
-        .querySelectorAll<HTMLElement>('.full-screen-banner .info-tag-text')
-        .forEach((tag) => {
-          tag.style.transform = '';
-          tag.style.opacity = '';
         });
 
       root.querySelectorAll<HTMLElement>('.image-box').forEach((box) => {
@@ -190,7 +170,7 @@ export const useScrollParallax = ({
   const applyFrame = (now: number) => {
     rafId = null;
 
-    if (reducedMotion || isPaused.value) {
+    if (reducedMotion || isPaused.value || isMobile.value) {
       return;
     }
 
@@ -207,43 +187,6 @@ export const useScrollParallax = ({
 
     const root = scrollContainerRef.value;
     if (!root) {
-      return;
-    }
-
-    if (isMobile.value) {
-      // 2a. Mobile full-screen banner depth + push-in parallax
-      const mobileBanner = root.querySelector<HTMLElement>(
-        '.full-screen-banner'
-      );
-      if (mobileBanner) {
-        const bannerHeight = mobileBanner.clientHeight || window.innerHeight;
-        const { mediaOffsetY, mediaScale, captionOffsetY, captionOpacity } =
-          computeMobileBannerParallax(scrollPos, bannerHeight);
-        const slider = mobileBanner.querySelector<HTMLElement>(
-          '.full-screen-banner-slider'
-        );
-        if (slider) {
-          slider.style.transform =
-            scrollPos > 0
-              ? `translate3d(0, ${roundPx(mediaOffsetY)}px, 0) scale(${roundPx(mediaScale)})`
-              : '';
-        }
-        mobileBanner
-          .querySelectorAll<HTMLElement>('.info-tag-text')
-          .forEach((tag) => {
-            tag.style.transform = `translate3d(0, ${roundPx(captionOffsetY)}px, 0)`;
-            tag.style.opacity = String(roundPx(captionOpacity));
-          });
-      }
-
-      // 3a. Mobile per-card viewfinder + spatial reveal parallax
-      applyCardViewportParallax(root);
-
-      resetMasonryColumns();
-      inertiaTarget = 0;
-      inertiaCurrent = 0;
-      pendingDelta = 0;
-      lastFrameTime = 0;
       return;
     }
 
@@ -340,7 +283,7 @@ export const useScrollParallax = ({
   };
 
   const scheduleFrame = () => {
-    if (reducedMotion || isPaused.value) {
+    if (reducedMotion || isPaused.value || isMobile.value) {
       return;
     }
     if (rafId === null) {
@@ -349,20 +292,18 @@ export const useScrollParallax = ({
   };
 
   const onScroll = () => {
-    if (reducedMotion || isPaused.value) {
+    if (reducedMotion || isPaused.value || isMobile.value) {
       return;
     }
     const nextPos = getScrollPos();
     const delta = nextPos - lastScrollPos;
     lastScrollPos = nextPos;
-    if (!isMobile.value) {
-      pendingDelta += delta;
-    }
+    pendingDelta += delta;
     scheduleFrame();
   };
 
   const onResize = () => {
-    if (!reducedMotion && !isPaused.value) {
+    if (!reducedMotion && !isPaused.value && !isMobile.value) {
       scheduleFrame();
     }
   };
@@ -375,7 +316,7 @@ export const useScrollParallax = ({
         rafId = null;
       }
       resetAllTransforms();
-    } else {
+    } else if (!isMobile.value) {
       lastScrollPos = getScrollPos();
       scheduleFrame();
     }
@@ -383,20 +324,18 @@ export const useScrollParallax = ({
 
   const detachListeners = () => {
     scrollContainerRef.value?.removeEventListener('scroll', onScroll);
-    window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onResize);
   };
 
   const attachListeners = () => {
     detachListeners();
-    lastScrollPos = getScrollPos();
     if (isMobile.value) {
-      window.addEventListener('scroll', onScroll, { passive: true });
-    } else {
-      scrollContainerRef.value?.addEventListener('scroll', onScroll, {
-        passive: true,
-      });
+      return;
     }
+    lastScrollPos = getScrollPos();
+    scrollContainerRef.value?.addEventListener('scroll', onScroll, {
+      passive: true,
+    });
     window.addEventListener('resize', onResize, { passive: true });
     if (!reducedMotion && !isPaused.value) {
       scheduleFrame();

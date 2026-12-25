@@ -62,6 +62,12 @@ const { isStagePushedBack } = storeToRefs(appStore);
     background-color: #f7f5f0;
   }
 
+  .home-bg-pattern {
+    position: absolute;
+    height: 100%;
+    transform: none;
+  }
+
   .home-stage,
   .home-stage.is-pushed-back {
     height: auto;

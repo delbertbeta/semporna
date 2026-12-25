@@ -21,13 +21,6 @@ export interface DesktopBannerParallaxState {
   captionOpacity: number;
 }
 
-export interface MobileBannerParallaxState {
-  mediaOffsetY: number;
-  mediaScale: number;
-  captionOffsetY: number;
-  captionOpacity: number;
-}
-
 export interface CardViewportParallaxState {
   photoShiftPercent: number;
   revealOffsetY: number;
@@ -58,22 +51,6 @@ export const computeDesktopBannerParallax = (
     trackOpacity: clamp(1 - progress * 0.48, 0.52, 1),
     captionOffsetY: -(progress * 34),
     captionOpacity: clamp(1 - progress * 0.85, 0.15, 1),
-  };
-};
-
-export const computeMobileBannerParallax = (
-  scrollY: number,
-  bannerHeight: number
-): MobileBannerParallaxState => {
-  const safeScroll = Math.max(0, scrollY);
-  const safeHeight = Math.max(1, bannerHeight);
-  const progress = clamp(safeScroll / safeHeight, 0, 1);
-
-  return {
-    mediaOffsetY: clamp(safeScroll * 0.38, 0, safeHeight * 0.46),
-    mediaScale: 1 + progress * 0.08,
-    captionOffsetY: -(progress * 48),
-    captionOpacity: clamp(1 - progress * 0.9, 0.1, 1),
   };
 };
 
