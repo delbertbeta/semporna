@@ -517,6 +517,18 @@ const handleItemClick = () => {
   }
 }
 
+@media (max-width: 768px) {
+  .image-box[data-intro-stage='entering'] {
+    animation: card-darkroom-in 360ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(120ms + var(--card-intro-delay, 0ms)) both;
+
+    .book-cover {
+      animation: card-darkroom-expose 380ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(120ms + var(--card-intro-delay, 0ms)) both;
+    }
+  }
+}
+
 @keyframes card-darkroom-in {
   from {
     opacity: 0;

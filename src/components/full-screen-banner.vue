@@ -694,7 +694,7 @@ const handleMainPrintClick = (event: Event) => {
   pointer-events: none;
 
   &.is-switched {
-    animation: kinetic-caption-rise 460ms @glide-ease both;
+    animation: kinetic-caption-rise 320ms @glide-ease both;
   }
 }
 
@@ -751,13 +751,13 @@ const handleMainPrintClick = (event: Event) => {
 
 .kinetic-banner[data-intro-stage='entering'] {
   .kinetic-masthead {
-    animation: kinetic-masthead-in 420ms var(--ease-out) 120ms both;
+    animation: kinetic-masthead-in 280ms var(--ease-out) 60ms both;
   }
 }
 
 .kinetic-banner.is-sweeping
   .kinetic-photo.is-active:not(.is-wiping-next):not(.is-wiping-prev):not(.is-wiping-finale) {
-  animation: kinetic-sweep-open 360ms @glide-ease both;
+  animation: kinetic-sweep-open 180ms @glide-ease both;
 }
 
 @keyframes kinetic-darkroom-photo {

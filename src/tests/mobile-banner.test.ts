@@ -31,4 +31,10 @@ test('buildIntroSweepSchedule visits every featured photo once and decelerates o
     const nextGap = steps[i].atMs - steps[i - 1].atMs;
     assert.ok(nextGap > prevGap, `expected decelerating gap at step ${i}`);
   }
+
+  const last = steps[steps.length - 1];
+  assert.ok(
+    last.atMs + last.wipeMs <= 800,
+    `expected mobile sweep <= 800ms, got ${last.atMs + last.wipeMs}ms`
+  );
 });

@@ -218,10 +218,17 @@ export const useAppStore = defineStore('app', () => {
 
     introStage.value = 'entering';
     clearIntroTimer();
+    const isMobileHome =
+      introTarget.value === 'home' &&
+      typeof window !== 'undefined' &&
+      window.innerWidth <= MOBILE_BREAKPOINT;
+    const duration = isMobileHome
+      ? INTRO_TIMING.mobileStageDurationMs
+      : INTRO_TIMING.stageDurationMs;
     introDoneTimer = setTimeout(() => {
       introStage.value = 'done';
       introDoneTimer = null;
-    }, INTRO_TIMING.stageDurationMs);
+    }, duration);
   };
 
   const isAnyModalOpen = computed(() => (

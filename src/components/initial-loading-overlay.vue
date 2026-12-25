@@ -37,6 +37,9 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const isMobileViewport = () =>
+  typeof window !== 'undefined' && window.innerWidth <= 768;
+
 const visible = ref(props.loading);
 const isLeaving = ref(false);
 const shownAt = ref(props.loading ? Date.now() : 0);
@@ -67,8 +70,17 @@ const startExitSequence = () => {
   }
 
   const reduced = prefersReducedMotion();
-  const handoffMs = reduced ? 0 : INTRO_TIMING.handoffDelayMs;
-  const exitMs = reduced ? 180 : INTRO_TIMING.exitDurationMs;
+  const mobileHome = isMobileViewport() && appStore.introTarget === 'home';
+  const handoffMs = reduced
+    ? 0
+    : mobileHome
+      ? INTRO_TIMING.mobileHandoffDelayMs
+      : INTRO_TIMING.handoffDelayMs;
+  const exitMs = reduced
+    ? 180
+    : mobileHome
+      ? INTRO_TIMING.mobileExitDurationMs
+      : INTRO_TIMING.exitDurationMs;
 
   isLeaving.value = true;
 
@@ -91,7 +103,12 @@ const startExitSequence = () => {
 const scheduleReveal = () => {
   clearTimers();
 
-  const minDisplayMs = prefersReducedMotion() ? 0 : INTRO_TIMING.minDisplayMs;
+  const mobileHome = isMobileViewport() && appStore.introTarget === 'home';
+  const minDisplayMs = prefersReducedMotion()
+    ? 0
+    : mobileHome
+      ? INTRO_TIMING.mobileMinDisplayMs
+      : INTRO_TIMING.minDisplayMs;
   const elapsed = Date.now() - shownAt.value;
   const remaining = Math.max(minDisplayMs - elapsed, 0);
 
@@ -305,6 +322,14 @@ onBeforeUnmount(() => {
   }
   100% {
     transform: translateX(100%) scaleX(0.45);
+  }
+}
+
+@media (max-width: 768px) {
+  .initial-loading-overlay {
+    transition:
+      opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 

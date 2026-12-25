@@ -35,12 +35,12 @@ export const buildIntroSweepSchedule = (count: number): IntroSweepStep[] => {
     const albumIndex = isFinale ? 0 : orderPos + 1;
 
     if (!isFirst) {
-      // Gently decelerating intervals: 170 -> 195 -> 225 -> 265ms
-      const gap = Math.round(170 + (orderPos - 1) * 30 + (isFinale ? 20 : 0));
+      // Crisp decelerating shutter-burst gaps: 85 -> 95 -> 110 -> 130ms
+      const gap = Math.round(85 + (orderPos - 1) * 12 + (isFinale ? 10 : 0));
       elapsed += gap;
     }
 
-    const wipeMs = isFirst ? 0 : isFinale ? 640 : 240 + (orderPos - 1) * 25;
+    const wipeMs = isFirst ? 0 : isFinale ? 330 : 140 + (orderPos - 1) * 15;
     steps.push({
       albumIndex,
       atMs: elapsed,

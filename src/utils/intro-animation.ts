@@ -3,9 +3,13 @@ export type IntroTarget = 'home' | 'album' | 'none';
 
 export const INTRO_TIMING = {
   minDisplayMs: 620,
+  mobileMinDisplayMs: 200,
   handoffDelayMs: 120,
+  mobileHandoffDelayMs: 50,
   exitDurationMs: 480,
+  mobileExitDurationMs: 260,
   stageDurationMs: 1250,
+  mobileStageDurationMs: 800,
   deepLinkTimeoutMs: 4000,
 } as const;
 
